@@ -39,3 +39,6 @@ updates:
     ignore:
       # fvtt-types bumps are migration-sized; update manually (see CLAUDE.md).
       - dependency-name: '@league-of-foundry-developers/fvtt-types'
+      # TypeScript majors must follow fvtt-types' peer range; update manually.
+      - dependency-name: 'typescript'
+        update-types: ['version-update:semver-major']
