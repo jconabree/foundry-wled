@@ -1,7 +1,4 @@
-import { actorData } from './actor-data.js';
-
 const MCD_ID = 'monks-common-display';
-const OWNER_LEVEL = 3;
 
 interface DisplayEntry {
     display?: boolean;
@@ -23,21 +20,14 @@ export function isDisplayAccount(userId: string): boolean {
 }
 
 export function isPlayerOwned(actor: Actor, ignoredNames: readonly string[] = []): boolean {
-    const ownership = actorData(actor).ownership ?? {};
     const ignored = ignoredNames.map((name) => name.trim().toLowerCase());
+    const users = Array.from(game.users ?? []) as unknown as User[];
 
-    return Object.entries(ownership).some(([userId, level]) => {
-        if (level !== OWNER_LEVEL) {
+    return users.some((user) => {
+        if (user.isGM || ignored.includes((user.name ?? '').trim().toLowerCase())) {
             return false;
         }
 
-        const user = game.users?.get(userId);
-
-        return (
-            Boolean(user) &&
-            !user?.isGM &&
-            !ignored.includes((user?.name ?? '').trim().toLowerCase()) &&
-            !isDisplayAccount(userId)
-        );
+        return !isDisplayAccount(user.id ?? '') && actor.testUserPermission(user, 'OWNER');
     });
 }

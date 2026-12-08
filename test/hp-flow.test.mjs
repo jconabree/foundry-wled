@@ -1,6 +1,6 @@
 import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { installGlobals, fakeDevice } from './helpers-wled.mjs';
+import { installGlobals, fakeDevice, fakeUsers, ownerPermission } from './helpers-wled.mjs';
 import { onActorUpdate, resetEncounterState } from '../dist/scripts/encounter.js';
 import { resetDeviceCache } from '../dist/scripts/wled-segments.js';
 import { resetWarnThrottle } from '../dist/scripts/wled-client.js';
@@ -22,6 +22,7 @@ function actor(name, { hp = 10, max = 10, start, stop, flags = {}, parent } = {}
         system: { attributes: { hp: { value: hp, max } } },
         flags,
         ownership: {},
+        testUserPermission: ownerPermission,
         getFlag: (scope, key) => (scope === 'foundry-wled' ? own[key] : undefined),
     };
 }
@@ -51,9 +52,7 @@ afterEach(() => {
 });
 
 test('an actor owned only by an ignored account is GM-area on the HP path (no write)', async () => {
-    globalThis.game.users = {
-        get: (id) => (id === 'tbl' ? { name: 'Table', isGM: false } : undefined),
-    };
+    globalThis.game.users = fakeUsers({ tbl: { name: 'Table', isGM: false } });
     env.settings['ignored-owners'] = 'table';
     const pc = actor('Hero');
     pc.ownership = { tbl: 3 };
@@ -62,9 +61,7 @@ test('an actor owned only by an ignored account is GM-area on the HP path (no wr
 });
 
 test('a player-owned actor with a range still updates its segment on the HP path', async () => {
-    globalThis.game.users = {
-        get: (id) => (id === 'tbl' ? { name: 'Table', isGM: false } : undefined),
-    };
+    globalThis.game.users = fakeUsers({ tbl: { name: 'Table', isGM: false } });
     env.settings['ignored-owners'] = 'table';
     const pc = actor('Hero', { start: 5, stop: 9 });
     pc.ownership = { tbl: 3 };

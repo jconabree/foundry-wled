@@ -7,6 +7,7 @@
  */
 import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
+import { fakeUsers, ownerPermission } from './helpers-wled.mjs';
 import { describeActor, readLedRange } from '../dist/scripts/segment-descriptor.js';
 
 const originalGame = globalThis.game;
@@ -17,7 +18,7 @@ const live = new Map();
 beforeEach(() => {
     live.clear();
     globalThis.game = {
-        users: { get: (id) => users[id] },
+        users: fakeUsers(users),
         modules: { get: () => undefined },
         actors: { get: (id) => live.get(id) },
     };
@@ -41,6 +42,7 @@ const makeActor = ({
     system: hp === null ? {} : { attributes: { hp } },
     flags: { dnd5e },
     ownership,
+    testUserPermission: ownerPermission,
     getFlag: (scope, key) => (scope === 'foundry-wled' ? flags[key] : undefined),
 });
 
