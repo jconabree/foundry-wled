@@ -48,7 +48,7 @@ function healthPercentOf(actor: Actor): number | null {
         return null;
     }
 
-    const percent = hp.max ? (hp.value / hp.max) * 100 : 0;
+    const percent = hp.max > 0 ? (hp.value / hp.max) * 100 : 0;
 
     return Number.isNaN(percent) ? null : percent;
 }

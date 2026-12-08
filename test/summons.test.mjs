@@ -37,3 +37,14 @@ test('returns null when the summoner was deleted', () => {
 test('returns null when there is no summon information', () => {
     assert.equal(resolveSummoner(summon()), null);
 });
+
+test('a throwing origin lookup falls back to the live parentActorId', () => {
+    globalThis.fromUuidSync = () => {
+        throw new Error('invalid uuid');
+    };
+    assert.equal(resolveSummoner(summon({ originUuid: 'Compendium.bad', parentId: 'p1' })), parent);
+});
+
+test('a dead origin with a live parentActorId falls back to the parent', () => {
+    assert.equal(resolveSummoner(summon({ originUuid: 'Item.gone', parentId: 'p1' })), parent);
+});

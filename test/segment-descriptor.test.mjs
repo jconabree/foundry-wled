@@ -7,7 +7,7 @@
  */
 import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { describeActor } from '../dist/scripts/segment-descriptor.js';
+import { describeActor, readLedRange } from '../dist/scripts/segment-descriptor.js';
 
 const originalGame = globalThis.game;
 const originalFromUuidSync = globalThis.fromUuidSync;
@@ -127,4 +127,41 @@ test('actor whose name strips to nothing -> null', () => {
         describeActor(makeActor({ name: '000', flags: { startLed: 0, stopLed: 5 } }), {}),
         null,
     );
+});
+
+test('negative or NaN hp.max gives healthPercent 0', () => {
+    const range = { startLed: 0, stopLed: 5 };
+    const neg = describeActor(makeActor({ hp: { value: 5, max: -10 }, flags: range }), {});
+    const nan = describeActor(makeActor({ hp: { value: 5, max: NaN }, flags: range }), {});
+    assert.equal(neg?.healthPercent, 0);
+    assert.equal(nan?.healthPercent, 0);
+});
+
+test('undefined hp.value with a positive max -> null', () => {
+    const d = describeActor(
+        makeActor({ hp: { value: undefined, max: 10 }, flags: { startLed: 0, stopLed: 5 } }),
+        {},
+    );
+    assert.equal(d, null);
+});
+
+test('readLedRange reads numeric flags', () => {
+    assert.deepEqual(readLedRange(makeActor({ flags: { startLed: 3, stopLed: 9 } })), {
+        start: 3,
+        stop: 9,
+    });
+});
+
+test('readLedRange is null when both flags are unset', () => {
+    assert.equal(readLedRange(makeActor()), null);
+});
+
+test('summon resolved through flags.dnd5e.summon.origin uses the summoner range', () => {
+    const origin = makeActor({ name: 'Mira', flags: { startLed: 1, stopLed: 4 } });
+    globalThis.fromUuidSync = (uuid) => (uuid === 'Item.live' ? { actor: origin } : null);
+    const wolf = makeActor({ name: 'Wolf', type: 'npc' });
+    wolf.flags.dnd5e = { summon: { origin: 'Item.live' } };
+    const d = describeActor(wolf, {});
+    assert.equal(d?.key?.main, 'mira');
+    assert.deepEqual(d?.range, { start: 1, stop: 4 });
 });
