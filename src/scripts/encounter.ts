@@ -11,8 +11,17 @@ import { isWriter } from './writer.js';
 const describeOpts = () => ({ ignoredNames: ignoredOwners() });
 const WHITE: Rgb = [255, 255, 255];
 
-/** Names of segments this client lit, so a combat with no turns can still switch them off. */
-const lit = new Set<string>();
+/** Names of segments this client lit, per combat id, so one combat's end leaves the others lit. */
+const lit = new Map<string, Set<string>>();
+
+const keyOf = (combat?: { id?: string | null } | null): string => combat?.id ?? '';
+
+function remember(combatId: string, updates: readonly SegmentUpdate[]): void {
+    const names = lit.get(combatId) ?? new Set<string>();
+
+    updates.forEach(({ name }) => names.add(name));
+    lit.set(combatId, names);
+}
 
 /** Test hook: forget which segments were lit. */
 export function resetEncounterState(): void {
@@ -20,17 +29,10 @@ export function resetEncounterState(): void {
 }
 
 interface CombatLike {
+    id?: string | null;
     active?: boolean;
     turn?: number | null;
     turns: readonly { actor?: Actor | null }[];
-}
-
-function namesOf(entry: ActiveDescriptor): string[] {
-    if (entry.isGmArea || !entry.key) {
-        return [GM_SEGMENT];
-    }
-
-    return [entry.key.main, entry.key.pre, entry.key.post];
 }
 
 function updatesFor(
@@ -90,15 +92,14 @@ function describeCombat(combat: CombatLike, activeIndex: number): ActiveDescript
     return dedupeSegments(descriptors, activeIndex);
 }
 
-async function switchOffKnown(entries: ActiveDescriptor[]): Promise<void> {
-    const names = new Set(lit);
+async function switchOffKnown(combat: CombatLike): Promise<void> {
+    const names = lit.get(keyOf(combat));
 
-    for (const entry of entries) {
-        namesOf(entry).forEach((name) => names.add(name));
+    lit.delete(keyOf(combat));
+
+    if (names) {
+        await switchOff([...names]);
     }
-
-    lit.clear();
-    await switchOff([...names]);
 }
 
 export async function onCombatUpdate(
@@ -110,7 +111,7 @@ export async function onCombatUpdate(
     }
 
     if (combat.turns.length === 0) {
-        await switchOffKnown([]);
+        await switchOffKnown(combat);
         return;
     }
 
@@ -128,7 +129,7 @@ export async function onCombatUpdate(
     const gm = gmArea();
     const updates = entries.flatMap((entry) => updatesFor(entry, gm));
 
-    updates.forEach(({ name }) => lit.add(name));
+    remember(keyOf(combat), updates);
     await applySegments(updates);
 }
 
@@ -146,7 +147,7 @@ export async function onCombatDelete(combat: CombatLike): Promise<void> {
         return;
     }
 
-    await switchOffKnown(describeCombat(combat, -1));
+    await switchOffKnown(combat);
 }
 
 export async function onActorUpdate(actor: Actor, changes: unknown): Promise<void> {
@@ -174,7 +175,7 @@ export async function onActorUpdate(actor: Actor, changes: unknown): Promise<voi
 
     const updates = updatesFor({ ...descriptor, isActive: false }, gmArea(), true);
 
-    updates.forEach(({ name }) => lit.add(name));
+    remember(keyOf(game.combat), updates);
     await applySegments(updates);
 }
 
