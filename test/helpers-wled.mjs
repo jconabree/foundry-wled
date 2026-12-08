@@ -38,6 +38,9 @@ export function fakeDevice(initialSegs = [{ id: 0, start: 0, stop: 120 }], { max
                     if (idx >= 0) device.segs.splice(idx, 1);
                 } else if (idx >= 0) {
                     Object.assign(device.segs[idx], patch);
+                } else if (patch.stop <= patch.start) {
+                    // WLED silently drops creates of empty segments.
+                    continue;
                 } else {
                     device.segs.push({ ...patch });
                 }

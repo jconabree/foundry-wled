@@ -266,3 +266,62 @@ test('switchOff turns existing named segments off and ignores missing ones', asy
     assert.deepEqual(posts()[0].body.seg, [{ id: 2, on: false }]);
     assert.equal(device.segs.find((s) => s.n === 'goblin').on, false);
 });
+
+test('a zero-length segment (gm 0/0) is never sent', async () => {
+    await applySegments([
+        { name: 'dm', start: 0, stop: 0, on: true, col: [1, 1, 1] },
+        { name: 'goblin', start: 10, stop: 20, on: true, col: [2, 2, 2] },
+    ]);
+    assert.equal(
+        device.segs.find((s) => s.n === 'dm'),
+        undefined,
+    );
+    const sent = device.requests.flatMap((r) => r.body?.seg ?? []);
+    assert.ok(sent.every((s) => s.stop > s.start));
+    assert.equal(device.segs.find((s) => s.n === 'goblin').on, true);
+});
+
+test('a -pre segment of a range starting at 0 is skipped after the clamp', async () => {
+    await applySegments([
+        { name: 'hero', start: 0, stop: 5, on: true, col: [1, 1, 1] },
+        { name: 'hero-pre', start: -1, stop: 0, on: true, col: [2, 2, 2] },
+        { name: 'hero-post', start: 5, stop: 6, on: true, col: [2, 2, 2] },
+    ]);
+    assert.equal(
+        device.segs.find((s) => s.n === 'hero-pre'),
+        undefined,
+    );
+    assert.ok(device.segs.find((s) => s.n === 'hero-post'));
+    assert.ok(device.segs.find((s) => s.n === 'hero'));
+});
+
+test('update ids come from the create response, not computed ids', async () => {
+    const inner = device.fetch;
+    // Device that renumbers created segments (+10) in its response and state.
+    globalThis.fetch = async (url, init = {}) => {
+        if (init.method === 'POST') {
+            const body = JSON.parse(init.body);
+            body.seg = body.seg.map((s) => (s.n && s.id > 0 ? { ...s, id: s.id + 10 } : s));
+            init = { ...init, body: JSON.stringify(body) };
+        }
+        return inner(url, init);
+    };
+    await applySegments([{ name: 'orc', start: 3, stop: 9, on: true, col: [9, 9, 9] }]);
+    const updates = device.requests.filter((r) => r.method === 'POST').at(-1).body.seg;
+    assert.equal(updates[0].id, 11);
+});
+
+test('a name missing from the create response is skipped', async () => {
+    globalThis.fetch = async (url, init = {}) => {
+        const response = await device.fetch(url, init);
+        if (init.method !== 'POST') return response;
+        const state = await response.json();
+        return {
+            ok: true,
+            status: 200,
+            json: async () => ({ seg: state.seg.filter((s) => s.n !== 'ghost') }),
+        };
+    };
+    await applySegments([{ name: 'ghost', start: 3, stop: 9, on: true, col: [9, 9, 9] }]);
+    assert.equal(device.requests.filter((r) => r.method === 'POST').length, 1);
+});

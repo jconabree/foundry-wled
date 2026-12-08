@@ -72,13 +72,21 @@ export function applySegments(segments: SegmentUpdate[]): Promise<void> {
         }
         const taken = new Set(existing.map((seg) => seg.id));
 
-        // Last write wins when a name appears twice.
+        // Last write wins when a name appears twice. Empty ranges (after the -pre clamp) are
+        // never sent: WLED drops an empty create, which would shift the ids of later creates.
         const wanted = new Map<string, SegmentUpdate>();
-        for (const update of segments) wanted.set(update.name, update);
+        for (const update of segments) {
+            if (update.stop <= clampStart(update)) {
+                logger.debug(`Skipping empty segment "${update.name}"`);
+                wanted.delete(update.name);
+                continue;
+            }
+            wanted.set(update.name, update);
+        }
 
         const creates: object[] = [];
         let maxSeg: number | undefined;
-        if (!taken.has(DEFAULT_SEGMENT.id)) {
+        if (wanted.size > 0 && !taken.has(DEFAULT_SEGMENT.id)) {
             taken.add(DEFAULT_SEGMENT.id);
             creates.push({ ...DEFAULT_SEGMENT });
         }
@@ -95,7 +103,6 @@ export function applySegments(segments: SegmentUpdate[]): Promise<void> {
                 wanted.delete(update.name);
                 continue;
             }
-            byName.set(update.name, id);
             creates.push({
                 id,
                 start: clampStart(update),
@@ -107,20 +114,38 @@ export function applySegments(segments: SegmentUpdate[]): Promise<void> {
             });
         }
 
-        if (creates.length > 0 && (await request('state', { seg: creates })) === null) {
-            logger.debug('WLED create failed; skipping update for this operation');
-            return;
+        let current = existing;
+        if (creates.length > 0) {
+            // The response carries the full state; ids are resolved from it, not computed.
+            const state = await request<WledState>('state', { seg: creates });
+            if (!state || !Array.isArray(state.seg)) {
+                logger.debug('WLED create failed; skipping update for this operation');
+                return;
+            }
+            current = state.seg;
         }
-        if (wanted.size === 0) return;
 
-        const updates = [...wanted.values()].map((update) => ({
-            id: byName.get(update.name),
-            start: clampStart(update),
-            stop: update.stop,
-            on: update.on,
-            col: [update.col, BLANK, BLANK],
-        }));
-        await request('state', { seg: updates });
+        const ids = new Map<string, number>();
+        for (const seg of current) {
+            if (seg.n) ids.set(seg.n, seg.id);
+        }
+
+        const updates = [];
+        for (const update of wanted.values()) {
+            const id = ids.get(update.name);
+            if (id === undefined) {
+                logger.debug(`Segment "${update.name}" is not on the device; skipped`);
+                continue;
+            }
+            updates.push({
+                id,
+                start: clampStart(update),
+                stop: update.stop,
+                on: update.on,
+                col: [update.col, BLANK, BLANK],
+            });
+        }
+        if (updates.length > 0) await request('state', { seg: updates });
     });
 }
 
