@@ -4,11 +4,15 @@
   - Only the active GM's client talks to WLED
   - WLED failures are timed out and reported to the GM (at most one warning per 30 s) without interrupting combat
   - Segments are recreated when the device has reset, and requests run in order
-  - Summoned creatures follow their summoner (dnd5e 5.x and 6.x)
+  - Summoned creatures follow their summoner (verified on dnd5e 5.x; 6.x summons not yet verified live)
   - Combatants use their token actor's HP; empty combats and zero max HP no longer error
   - GM and Monk's Common Display accounts no longer count as player owners (replaces the hardcoded Gamemaster/Table names)
   - Character sheets get a "WLED Configuration" header control to set or clear the LED range
   - New "Ignored Owner Accounts" setting (comma-separated user names) replaces the hardcoded account names
+  - Combat lighting follows turn, round and start changes made by any user (driven by `updateCombat`)
+  - Empty LED ranges are never sent to WLED, and segment ids are read back from the device after creating
+  - Deleting a combat only switches off the segments that combat lit
+  - LED end must be greater than start (the end LED is exclusive); player ownership now honours default permissions
   - A trailing slash on the WLED address no longer breaks requests
   - All text is translatable
   - Raising minimum Foundry version to v13 (verified v14)
