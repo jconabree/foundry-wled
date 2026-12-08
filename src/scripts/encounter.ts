@@ -169,9 +169,9 @@ export async function onActorUpdate(actor: Actor, changes: unknown): Promise<voi
     await applySegments(updates);
 }
 
-/** Tells the GM once when encounters are on but there is no WLED address to talk to. */
+/** Tells the active GM once when encounters are on but there is no WLED address to talk to. */
 export function warnIfNoUri(): void {
-    if (game.user?.isGM !== true || !isEncounterEnabled() || hasUri()) {
+    if (!isWriter() || !isEncounterEnabled() || hasUri()) {
         return;
     }
 

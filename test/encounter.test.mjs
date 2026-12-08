@@ -87,7 +87,7 @@ test('the dm segment is white on the GM turn and the pre/post markers go dark', 
 test('a combatant whose token actor differs uses the token actor HP', async () => {
     const tokenActor = actor('Goblin', { hp: 2, max: 10, start: 10, stop: 20 });
     const worldActor = actor('Goblin', { hp: 10, max: 10, start: 10, stop: 20 });
-    globalThis.game.actors = { get: () => worldActor };
+    globalThis.game.actors = { get: () => worldActor }; // must not be consulted
     await onCombatUpdate(combat([{ actor: tokenActor, actorId: 'w' }]), { turn: 0 });
 
     assert.deepEqual(seg('goblin').col[0], [204, 51, 5]);
@@ -153,6 +153,13 @@ test('warns once when encounters are enabled without a URI', () => {
     assert.equal(env.warnings[0], 'foundry-wled.warnings.noUri');
 });
 
+test('no URI warning for a GM who is not the active GM', () => {
+    env.settings.uri = '';
+    globalThis.game.user.isActiveGM = false;
+    warnIfNoUri();
+    assert.equal(env.warnings.length, 0);
+});
+
 test('no URI warning when a URI is set, encounters are off, or the user is a player', () => {
     warnIfNoUri();
     assert.equal(env.warnings.length, 0);
@@ -164,6 +171,7 @@ test('no URI warning when a URI is set, encounters are off, or the user is a pla
 
     env.settings['enable-encounter'] = true;
     globalThis.game.user.isGM = false;
+    globalThis.game.user.isActiveGM = false;
     warnIfNoUri();
     assert.equal(env.warnings.length, 0);
 });

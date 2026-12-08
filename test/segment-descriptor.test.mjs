@@ -101,7 +101,6 @@ test('summon uses the summoner range, key and the summon health', () => {
             type: 'npc',
             hp: { value: 1, max: 4 },
             flags: { parentActorId: 'p1' },
-            dnd5e: { summonedCopy: true },
         }),
         {},
     );
@@ -115,7 +114,6 @@ test('summon without a resolvable summoner -> null', () => {
         makeActor({
             name: 'Wolf',
             flags: { parentActorId: 'gone' },
-            dnd5e: { summonedCopy: true },
         }),
         {},
     );

@@ -36,10 +36,10 @@ Node 24. `dist/` is git-ignored build output.
 
 - Hooks: `init` (settings), `ready` (missing-URI warning), `combatStart`, `combatTurn`, `combatRound`, `deleteCombat`, `updateActor`. Handlers run on every client but act only when `isWriter()` (the active GM).
 - Settings (world scope, namespace `foundry-wled`): `enable-encounter`, `uri` (WLED address, includes `http://`), `gm-start`, `gm-end`, `gm-inactive`.
-- Actor flags: `flags.foundry-wled.startLed`, `stopLed`, `parentActorId` (read as numbers or numeric strings; `0` is valid). Read `flags.dnd5e.summonedCopy` and `flags.dnd5e.summon.origin` (another package's namespace: read only, never write).
+- Actor flags: `flags.foundry-wled.startLed`, `stopLed`, `parentActorId` (read as numbers or numeric strings; `0` is valid). Read `flags.dnd5e.summon.origin` (another package's namespace: read only, never write); nothing writes `parentActorId` any more.
 - Network: `fetch` to `<uri>/json/state` and `/json/info` in `wled-client.ts` only; the endpoint is the user-configured `uri` setting. The device resets segments at any time, so every queued operation reads fresh state and resolves segments by name.
 - WLED segments are matched by name. Names derive from the actor: first word of the name, lowercased, non `[a-z1-9]` stripped, plus `-pre` and `-post`. The GM area uses segment `dm`. Two actors sharing a first word share a segment.
-- dnd5e: `actor.system.attributes.hp` (`value`, `max`) is read directly; `max <= 0` counts as 0 %. Summoners resolve via `flags.dnd5e.summon.origin`, falling back to the `parentActorId` flag. dnd5e 6.x behaviour of these flags is unverified live.
+- dnd5e: `actor.system.attributes.hp` (`value`, `max`) is read directly; `max <= 0` counts as 0 %. Summoners resolve from dnd5e's summon origin; `parentActorId` is read only as a legacy fallback. dnd5e 6.x behaviour of these flags is unverified live.
 - Only the active GM's client issues device requests. HP changes never write the `dm` segment.
 
 ## Known legacy patterns
@@ -60,7 +60,7 @@ Manual in Foundry (list them for the user; unverified until the user confirms):
 2. GM segment: set GM start/end LEDs and inactive strength; confirm the `dm` segment appears and dims when it is not the GM's turn.
 3. Combat start, turn, round, and end (delete combat): enable `Enable Auto Encounter`, confirm lighting changes at each and segments switch off at end.
 4. HP colour: damage and heal a PC and an NPC; confirm segment colour moves green to red with HP.
-5. Summoned creature: summon with dnd5e, confirm it uses the parent's segment and `parentActorId` flag is set (check on both dnd5e 5.3.3 and 6.x).
+5. Summoned creature: summon with dnd5e, confirm it uses the summoner's segment (check on both dnd5e 5.3.3 and 6.x).
 6. Initiative mode: a combatant with no LED range and a shared first name; confirm de-duplication and that the active turn is highlighted.
 7. Two browsers (GM and a player/Table): only the GM's client sends WLED requests.
 8. Browser console: no deprecation warnings.

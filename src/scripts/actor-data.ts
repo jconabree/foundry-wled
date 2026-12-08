@@ -5,7 +5,7 @@ interface ActorData {
     name: string;
     type: string;
     system?: { attributes?: { hp?: { value: number; max: number } } };
-    flags?: { dnd5e?: { summonedCopy?: boolean; summon?: { origin?: string } } };
+    flags?: { dnd5e?: { summon?: { origin?: string } } };
     ownership?: Record<string, number>;
     getFlag(scope: string, key: string): unknown;
 }
