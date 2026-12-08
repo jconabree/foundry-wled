@@ -1,6 +1,6 @@
 import { addLedConfigControl, type HeaderControl } from './header-control.js';
 import { guard } from './guard.js';
-import { onActorUpdate, onCombatDelete, onCombatUpdate, warnIfNoUri } from './encounter.js';
+import { onActorUpdate, onCombatDelete, onUpdateCombat, warnIfNoUri } from './encounter.js';
 import { registerSettings } from './settings.js';
 
 const onInit = guard(() => {
@@ -9,7 +9,7 @@ const onInit = guard(() => {
 const onReady = guard(() => {
     warnIfNoUri();
 });
-const combatUpdate = guard(onCombatUpdate);
+const updateCombat = guard(onUpdateCombat);
 const combatDelete = guard(onCombatDelete);
 const actorUpdate = guard(onActorUpdate);
 const headerControls = guard(addLedConfigControl);
@@ -22,15 +22,9 @@ Hooks.once('ready', () => {
     void onReady();
 });
 
-// Handlers gate on isWriter() when they run, so only the active GM's client touches the device.
-Hooks.on('combatStart', (combat, update) => {
-    void combatUpdate(combat, update);
-});
-Hooks.on('combatTurn', (combat, update) => {
-    void combatUpdate(combat, update);
-});
-Hooks.on('combatRound', (combat, update) => {
-    void combatUpdate(combat, update);
+// updateCombat fires on every client (combatTurn etc. only on the initiator); handlers gate on isWriter().
+Hooks.on('updateCombat', (combat, changed) => {
+    void updateCombat(combat, changed);
 });
 Hooks.on('deleteCombat', (combat) => {
     void combatDelete(combat);

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { installGlobals, fakeDevice } from './helpers-wled.mjs';
 import {
     onCombatUpdate,
+    onUpdateCombat,
     onCombatDelete,
     warnIfNoUri,
     resetEncounterState,
@@ -189,4 +190,28 @@ test('an actor owned only by an ignored account uses the GM area', async () => {
     env.settings['ignored-owners'] = ' table ';
     await onCombatUpdate(combat([{ actor: pc }]), { turn: 0 });
     assert.ok(seg('dm'), 'ignored owner: GM area');
+});
+
+test('updateCombat from another user lights on the writer (turn change)', async () => {
+    const goblin = actor('Goblin', { start: 10, stop: 20 });
+    const dm = actor('Ogre');
+    // Arguments of the v14 updateCombat hook: (document, changed, options, userId).
+    await onUpdateCombat(combat([{ actor: goblin }, { actor: dm }]), { turn: 1 }, {}, 'other');
+    assert.deepEqual(seg('dm').col[0], [255, 255, 255]);
+});
+
+test('updateCombat lights on round and active changes, ignores unrelated changes', async () => {
+    const goblin = actor('Goblin', { start: 10, stop: 20 });
+    await onUpdateCombat(combat([{ actor: goblin }]), { name: 'x' }, {}, 'other');
+    assert.equal(device.requests.length, 0);
+    await onUpdateCombat(combat([{ actor: goblin }]), { round: 2 }, {}, 'other');
+    assert.ok(seg('goblin'));
+});
+
+test('updateCombat does nothing on a non-writer client', async () => {
+    globalThis.game.user.isActiveGM = false;
+    await onUpdateCombat(combat([{ actor: actor('Goblin', { start: 10, stop: 20 }) }]), {
+        turn: 0,
+    });
+    assert.equal(device.requests.length, 0);
 });

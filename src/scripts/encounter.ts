@@ -132,6 +132,15 @@ export async function onCombatUpdate(
     await applySegments(updates);
 }
 
+/** The updateCombat hook (fires on every client): light when the turn, round or active state changed. */
+export async function onUpdateCombat(combat: CombatLike, changed: object): Promise<void> {
+    if (!('turn' in changed || 'round' in changed || 'active' in changed)) {
+        return;
+    }
+
+    await onCombatUpdate(combat, changed as { turn?: number | null });
+}
+
 export async function onCombatDelete(combat: CombatLike): Promise<void> {
     if (!isWriter() || !isEncounterEnabled()) {
         return;
