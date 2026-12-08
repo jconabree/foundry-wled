@@ -1,0 +1,48 @@
+// Shared fakes for WLED tests (not a test file: the runner glob is *.test.mjs).
+export function installGlobals({ uri = 'http://wled.local', isGM = true, isActiveGM = true } = {}) {
+    const warnings = [];
+    const settings = { uri };
+    globalThis.game = {
+        user: { isGM, isActiveGM },
+        settings: { get: (_ns, key) => settings[key] },
+        i18n: { localize: (key) => key },
+    };
+    globalThis.ui = { notifications: { warn: (msg) => warnings.push(msg) } };
+    return { warnings, settings };
+}
+
+/** A fake WLED device with a mutable segment list; records every request. */
+export function fakeDevice(initialSegs = [{ id: 0, start: 0, stop: 120 }]) {
+    const device = {
+        segs: initialSegs.map((s) => ({ ...s })),
+        requests: [],
+        reset(segs = [{ id: 0, start: 0, stop: 120 }]) {
+            device.segs = segs.map((s) => ({ ...s }));
+        },
+    };
+    device.fetch = async (url, init = {}) => {
+        const method = init.method ?? 'GET';
+        const body = init.body ? JSON.parse(init.body) : undefined;
+        device.requests.push({ url, method, body });
+        // Yield so overlapping operations can interleave if the code allows it.
+        await Promise.resolve();
+        if (method === 'POST') {
+            for (const patch of body.seg ?? []) {
+                const idx = device.segs.findIndex((s) => s.id === patch.id);
+                if (patch.stop === 0 && Object.keys(patch).length === 2) {
+                    if (idx >= 0) device.segs.splice(idx, 1);
+                } else if (idx >= 0) {
+                    Object.assign(device.segs[idx], patch);
+                } else {
+                    device.segs.push({ ...patch });
+                }
+            }
+        }
+        return {
+            ok: true,
+            status: 200,
+            json: async () => ({ seg: device.segs.map((s) => ({ ...s })) }),
+        };
+    };
+    return device;
+}
