@@ -2,13 +2,13 @@ import { GM_SEGMENT, INITIATIVE_LENGTH, MODULE_ID } from './constants.js';
 import { gmColor, healthColor } from './colors.js';
 import { type ActiveDescriptor, dedupeSegments } from './dedupe.js';
 import { describeActor } from './segment-descriptor.js';
-import { gmArea, hasUri, isEncounterEnabled } from './settings.js';
+import { gmArea, hasUri, ignoredOwners, isEncounterEnabled } from './settings.js';
 import { applySegments, switchOff } from './wled-segments.js';
 import type { Rgb, SegmentUpdate } from './wled-types.js';
 import { isWriter } from './writer.js';
 
-// GM + Monk's Common Display are excluded by ownership.ts; the user-name setting arrives later.
-const DESCRIBE_OPTS = { ignoredNames: [] as string[] };
+// GM + Monk's Common Display are excluded by ownership.ts; the ignored-owners setting is read per call.
+const describeOpts = () => ({ ignoredNames: ignoredOwners() });
 const WHITE: Rgb = [255, 255, 255];
 
 /** Names of segments this client lit, so a combat with no turns can still switch them off. */
@@ -84,7 +84,7 @@ function updatesFor(
 
 function describeCombat(combat: CombatLike, activeIndex: number): ActiveDescriptor[] {
     const descriptors = combat.turns.map((turn) =>
-        describeActor(turn.actor ?? null, DESCRIBE_OPTS),
+        describeActor(turn.actor ?? null, describeOpts()),
     );
 
     return dedupeSegments(descriptors, activeIndex);
@@ -156,7 +156,7 @@ export async function onActorUpdate(actor: Actor, changes: unknown): Promise<voi
         return;
     }
 
-    const descriptor = describeActor(actor, DESCRIBE_OPTS);
+    const descriptor = describeActor(actor, describeOpts());
 
     // HP changes never write the GM segment: it only reflects whose turn it is.
     if (!descriptor || descriptor.isGmArea) {

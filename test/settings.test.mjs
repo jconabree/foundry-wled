@@ -1,6 +1,6 @@
 import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { registerSettings } from '../dist/scripts/settings.js';
+import { registerSettings, parseIgnoredOwners, ignoredOwners } from '../dist/scripts/settings.js';
 
 const realGame = globalThis.game;
 const realFoundry = globalThis.foundry;
@@ -29,13 +29,14 @@ afterEach(() => {
     globalThis.foundry = realFoundry;
 });
 
-test('registers exactly the five existing keys in the module namespace', () => {
+test('registers exactly the five existing keys plus ignored-owners in the module namespace', () => {
     registerSettings();
     assert.deepEqual(Object.keys(registered).sort(), [
         'enable-encounter',
         'gm-end',
         'gm-inactive',
         'gm-start',
+        'ignored-owners',
         'uri',
     ]);
     for (const entry of Object.values(registered)) assert.equal(entry.ns, 'foundry-wled');
@@ -75,4 +76,30 @@ test('the enable setting reports changes to the callback', () => {
     registerSettings({ onEnableChange: (value) => seen.push(value) });
     registered['enable-encounter'].data.onChange(true);
     assert.deepEqual(seen, [true]);
+});
+
+test('ignored-owners is a world StringField defaulting to empty', () => {
+    registerSettings();
+    const { data } = registered['ignored-owners'];
+    assert.equal(data.scope, 'world');
+    assert.equal(data.config, true);
+    assert.equal(data.default, '');
+    assert.equal(data.type.kind, 'StringField');
+    assert.equal(data.name, 'foundry-wled.settings.ignored-owners.name');
+    assert.equal(data.hint, 'foundry-wled.settings.ignored-owners.hint');
+});
+
+test('parseIgnoredOwners splits, trims, lowercases and drops empties', () => {
+    assert.deepEqual(parseIgnoredOwners(' Table, Screen ,, TV '), ['table', 'screen', 'tv']);
+    assert.deepEqual(parseIgnoredOwners(''), []);
+    assert.deepEqual(parseIgnoredOwners(undefined), []);
+    assert.deepEqual(parseIgnoredOwners(5), []);
+});
+
+test('ignoredOwners reads the setting at call time', () => {
+    let value = 'A';
+    globalThis.game = { settings: { get: () => value } };
+    assert.deepEqual(ignoredOwners(), ['a']);
+    value = 'B, C';
+    assert.deepEqual(ignoredOwners(), ['b', 'c']);
 });

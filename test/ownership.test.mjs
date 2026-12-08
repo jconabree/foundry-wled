@@ -72,3 +72,9 @@ test('playerdata throwing is treated as not a display account', () => {
     playerdata = new Error('boom');
     assert.equal(isDisplayAccount('display'), false);
 });
+
+test('ignored names are trimmed-list, case-insensitive matches', () => {
+    assert.equal(isPlayerOwned(actor({ table: 3 }), ['table']), false);
+    assert.equal(isPlayerOwned(actor({ table: 3 }), ['TABLE']), false);
+    assert.equal(isPlayerOwned(actor({ bob: 3 }), ['table']), true);
+});

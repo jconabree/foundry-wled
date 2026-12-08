@@ -175,3 +175,18 @@ test('no URI warning when a URI is set, encounters are off, or the user is a pla
     warnIfNoUri();
     assert.equal(env.warnings.length, 0);
 });
+
+test('an actor owned only by an ignored account uses the GM area', async () => {
+    globalThis.game.users = {
+        get: (id) => (id === 'tbl' ? { name: 'Table', isGM: false } : undefined),
+    };
+    const pc = actor('Hero');
+    pc.ownership = { tbl: 3 };
+
+    await onCombatUpdate(combat([{ actor: pc }]), { turn: 0 });
+    assert.equal(seg('dm'), undefined, 'owned by a player: skipped');
+
+    env.settings['ignored-owners'] = ' table ';
+    await onCombatUpdate(combat([{ actor: pc }]), { turn: 0 });
+    assert.ok(seg('dm'), 'ignored owner: GM area');
+});

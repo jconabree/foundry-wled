@@ -1,3 +1,4 @@
+import { addLedConfigControl, type HeaderControl } from './header-control.js';
 import { guard } from './guard.js';
 import { onActorUpdate, onCombatDelete, onCombatUpdate, warnIfNoUri } from './encounter.js';
 import { registerSettings } from './settings.js';
@@ -35,4 +36,7 @@ Hooks.on('deleteCombat', (combat) => {
 });
 Hooks.on('updateActor', (actor, changes) => {
     void actorUpdate(actor, changes);
+});
+Hooks.on('getHeaderControlsApplicationV2', (app, controls) => {
+    addLedConfigControl(app, controls as HeaderControl[]);
 });

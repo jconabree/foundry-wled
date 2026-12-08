@@ -24,7 +24,8 @@ Node 24. `dist/` is git-ignored build output.
 - `module.json`: manifest. Loads `dist/scripts/module.js` (esmodule) and `dist/languages/en.json`.
 - `src/scripts/module.ts`: entry. Hook registration only; every handler goes through `guard`.
 - `src/scripts/encounter.ts`: combat and HP handlers, builds segment updates from descriptors, `warnIfNoUri`.
-- `src/scripts/settings.ts`: registers the five world settings and reads them.
+- `src/scripts/settings.ts`: registers the six world settings and reads them (`ignoredOwners()` parses `ignored-owners` at call time).
+- `src/scripts/header-control.ts` (hook entry, adds the sheet header control for owned characters) and `led-config.ts` (`validateLedInput`, `openLedConfig` DialogV2 form).
 - `src/scripts/segment-descriptor.ts`, `dedupe.ts`, `segment-key.ts`, `colors.ts`, `summons.ts`, `ownership.ts`, `actor-data.ts`: pure logic (describe an actor, de-duplicate, key names, colours, summoner, player ownership).
 - `src/scripts/wled-client.ts`: `request` (timeout, GM-only throttled warning, never throws). `wled-segments.ts`: single promise queue, `applySegments`, `switchOff`. `writer.ts`: `isWriter`.
 - `src/scripts/constants.ts`, `logger.ts` (only place `console` is used), `guard.ts`, `wled-types.ts`.
@@ -34,8 +35,8 @@ Node 24. `dist/` is git-ignored build output.
 
 ## Foundry integration
 
-- Hooks: `init` (settings), `ready` (missing-URI warning), `combatStart`, `combatTurn`, `combatRound`, `deleteCombat`, `updateActor`. Handlers run on every client but act only when `isWriter()` (the active GM).
-- Settings (world scope, namespace `foundry-wled`): `enable-encounter`, `uri` (WLED address, includes `http://`), `gm-start`, `gm-end`, `gm-inactive`.
+- Hooks: `init` (settings), `ready` (missing-URI warning), `combatStart`, `combatTurn`, `combatRound`, `deleteCombat`, `updateActor`, `getHeaderControlsApplicationV2` (header control; also pushes only for owned `character` actors, decided at hook time). Handlers run on every client but act only when `isWriter()` (the active GM).
+- Settings (world scope, namespace `foundry-wled`): `enable-encounter`, `uri` (WLED address, includes `http://`), `gm-start`, `gm-end`, `gm-inactive`, `ignored-owners` (comma-separated user names ignored by `isPlayerOwned`).
 - Actor flags: `flags.foundry-wled.startLed`, `stopLed`, `parentActorId` (read as numbers or numeric strings; `0` is valid). Read `flags.dnd5e.summon.origin` (another package's namespace: read only, never write); nothing writes `parentActorId` any more.
 - Network: `fetch` to `<uri>/json/state` and `/json/info` in `wled-client.ts` only; the endpoint is the user-configured `uri` setting. The device resets segments at any time, so every queued operation reads fresh state and resolves segments by name.
 - WLED segments are matched by name. Names derive from the actor: first word of the name, lowercased, non `[a-z1-9]` stripped, plus `-pre` and `-post`. The GM area uses segment `dm`. Two actors sharing a first word share a segment.
@@ -44,7 +45,7 @@ Node 24. `dist/` is git-ignored build output.
 
 ## Known legacy patterns
 
-- No sheet header button yet: LED ranges can only be set via flags until the configuration UI (next PR) lands. The ignored-owner-accounts setting also arrives then; for now `isPlayerOwned` excludes GMs and Monk's Common Display accounts only.
+- LED ranges are saved as numbers; clearing unsets both flags. DialogV2 number inputs may come back as numbers, null or "", so `openLedConfig` normalises to strings before `validateLedInput`.
 - `typescript-refactor` branch on the remote (last commit 2025-01-01, WIP) is stale. Do not use as a reference or merge from it.
 
 ## Verification checklist

@@ -12,6 +12,7 @@ export const SETTINGS = {
     GM_START: 'gm-start',
     GM_END: 'gm-end',
     GM_INACTIVE: 'gm-inactive',
+    IGNORED_OWNERS: 'ignored-owners',
 } as const;
 
 export const REQUEST_TIMEOUT_MS = 5000;

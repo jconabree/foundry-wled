@@ -138,3 +138,14 @@ test('a non-GM player never sees a warning', async () => {
     await request('state');
     assert.equal(env.warnings.length, 0);
 });
+
+test('a trailing slash on the address does not double the slash', async () => {
+    const seen = [];
+    globalThis.fetch = async (url) => {
+        seen.push(url);
+        return okResponse({});
+    };
+    env.settings.uri = 'https://wled.local/';
+    await request('info');
+    assert.equal(seen[0], 'https://wled.local/json/info');
+});
