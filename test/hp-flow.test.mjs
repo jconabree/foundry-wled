@@ -50,6 +50,28 @@ afterEach(() => {
     logger.debug = realDebug;
 });
 
+test('an actor owned only by an ignored account is GM-area on the HP path (no write)', async () => {
+    globalThis.game.users = {
+        get: (id) => (id === 'tbl' ? { name: 'Table', isGM: false } : undefined),
+    };
+    env.settings['ignored-owners'] = 'table';
+    const pc = actor('Hero');
+    pc.ownership = { tbl: 3 };
+    await onActorUpdate(pc, hpChange);
+    assert.equal(device.requests.filter((r) => r.method === 'POST').length, 0);
+});
+
+test('a player-owned actor with a range still updates its segment on the HP path', async () => {
+    globalThis.game.users = {
+        get: (id) => (id === 'tbl' ? { name: 'Table', isGM: false } : undefined),
+    };
+    env.settings['ignored-owners'] = 'table';
+    const pc = actor('Hero', { start: 5, stop: 9 });
+    pc.ownership = { tbl: 3 };
+    await onActorUpdate(pc, hpChange);
+    assert.ok(seg('hero'));
+});
+
 test('an update without an hp change does nothing', async () => {
     await onActorUpdate(actor('Goblin', { start: 1, stop: 5 }), { name: 'Renamed' });
     assert.equal(device.requests.length, 0);

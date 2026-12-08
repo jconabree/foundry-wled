@@ -50,3 +50,42 @@ test('not added twice', () => {
     addLedConfigControl({ document: doc }, controls);
     assert.equal(controls.length, 1);
 });
+
+test('onClick opens the dialog for the sheet actor and never rejects', async () => {
+    const titles = [];
+    let boom = false;
+    const realGame = globalThis.game;
+    const realFoundry = globalThis.foundry;
+    globalThis.game = { i18n: { localize: (k) => k } };
+    globalThis.foundry = {
+        applications: {
+            api: {
+                DialogV2: {
+                    input: async (cfg) => {
+                        titles.push(cfg.window.title);
+                        if (boom) throw new Error('dialog failed');
+                        return null;
+                    },
+                },
+            },
+            fields: { createNumberInput: () => ({}), createFormGroup: () => ({}) },
+        },
+    };
+    globalThis.document = { createElement: () => ({ append() {} }) };
+    try {
+        const doc = new FakeActor('character', true);
+        doc.name = 'Hero';
+        doc.getFlag = () => undefined;
+        const control = run(doc)[1];
+        await control.onClick();
+        assert.equal(titles.length, 1);
+        assert.ok(titles[0].startsWith('Hero'));
+        boom = true;
+        await assert.doesNotReject(async () => control.onClick());
+        assert.equal(titles.length, 2);
+    } finally {
+        globalThis.game = realGame;
+        globalThis.foundry = realFoundry;
+        delete globalThis.document;
+    }
+});
