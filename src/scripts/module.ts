@@ -12,6 +12,7 @@ const onReady = guard(() => {
 const combatUpdate = guard(onCombatUpdate);
 const combatDelete = guard(onCombatDelete);
 const actorUpdate = guard(onActorUpdate);
+const headerControls = guard(addLedConfigControl);
 
 Hooks.once('init', () => {
     void onInit();
@@ -38,5 +39,5 @@ Hooks.on('updateActor', (actor, changes) => {
     void actorUpdate(actor, changes);
 });
 Hooks.on('getHeaderControlsApplicationV2', (app, controls) => {
-    addLedConfigControl(app, controls as HeaderControl[]);
+    void headerControls(app, controls as HeaderControl[]);
 });

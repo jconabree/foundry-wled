@@ -51,10 +51,11 @@ function asText(value: unknown): string {
 function buildContent(actor: Actor): HTMLDivElement {
     const fields = foundry.applications.fields as unknown as FieldsApi;
     const range = readLedRange(actor);
-    const field = (name: string, value: number | undefined, label: string) =>
+    const field = (name: string, value: number | undefined, label: string, hint?: string) =>
         fields.createFormGroup({
             label: `${MODULE_ID}.ledConfig.${label}`,
             localize: true,
+            ...(hint ? { hint: `${MODULE_ID}.ledConfig.${hint}` } : {}),
             input: fields.createNumberInput({
                 name,
                 value: value ?? '',
@@ -67,7 +68,7 @@ function buildContent(actor: Actor): HTMLDivElement {
 
     content.append(
         field(FLAGS.START, range?.start, 'start'),
-        field(FLAGS.STOP, range?.stop, 'stop'),
+        field(FLAGS.STOP, range?.stop, 'stop', 'hint'),
     );
 
     return content;

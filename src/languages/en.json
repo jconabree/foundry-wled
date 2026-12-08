@@ -14,7 +14,7 @@
   "foundry-wled.ledConfig.title": "WLED Configuration",
   "foundry-wled.ledConfig.start": "Start LED",
   "foundry-wled.ledConfig.stop": "End LED",
-  "foundry-wled.ledConfig.hint": "Leave both blank to remove this character from the LED strip.",
+  "foundry-wled.ledConfig.hint": "Leave both blank to clear the range; the character then uses the GM area.",
   "foundry-wled.ledConfig.save": "Save",
   "foundry-wled.ledConfig.invalid": "Enter whole LED numbers with the end at or after the start, or leave both blank.",
   "foundry-wled.warnings.unreachable": "WLED is unreachable. Check the WLED address in the module settings.",

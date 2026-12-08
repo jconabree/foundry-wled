@@ -103,6 +103,8 @@ test('the dialog is built with createFormGroup/createNumberInput and prefilled',
         ],
     );
     assert.equal(groups.length, 2);
+    assert.equal(groups[1].hint, 'foundry-wled.ledConfig.hint');
+    assert.equal(groups[1].localize, true);
     assert.equal(groups[0].localize, true);
     assert.equal(typeof dialogArgs.content, 'object');
     assert.equal(dialogArgs.content.children.length, 2);
