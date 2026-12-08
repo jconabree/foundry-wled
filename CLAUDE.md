@@ -4,60 +4,54 @@ Shared standards live in `.claude/rules/` (loaded automatically); this file cove
 
 ## What this is
 
-Foundry VTT module (`id: foundry-wled`) that drives a real-world WLED LED strip from play: combat start, turn, round and end set segment lighting, and an actor's HP changes recolour its segment. Plain ES modules, no build, no tests. `package.json` holds lint and format tooling only (devDependencies, no runtime dependencies). Targets Foundry v13 minimum / v14 verified and dnd5e 5.3.3+ / 6.x (dnd5e 6.x behaviour is partly unverified; see Foundry integration).
+Foundry VTT module (`id: foundry-wled`) that drives a real-world WLED LED strip from play: combat start, turn, round and end set segment lighting, and an actor's HP changes recolour its segment. TypeScript compiled to ES modules in `dist/`. Targets Foundry v13 minimum / v14 verified and dnd5e 5.3.3+ / 6.x (dnd5e 6.x behaviour is partly unverified; see Foundry integration).
 
 ## Commands
 
-No build. Tooling is ESLint and Prettier (Node 24):
+Node 24. `dist/` is git-ignored build output.
 
-- `npm ci`: install dev tooling.
-- `npm run check`: lint, format check, and JSON validity (`module.json`, `languages/en.json`). Must exit 0.
+- `npm ci`: install dependencies.
+- `npm run build:all`: clean, compile `src/scripts` (tsc) and copy `src/languages` to `dist/`. Foundry loads `dist/`, so rebuild after every source change.
+- `npm run watch:all`: rebuild on change.
+- `npm test`: `tsc` then `node --test "test/*.test.mjs"` (tests import from `dist/scripts/`, Foundry fakes on `globalThis`).
+- `npm run check`: lint, format check, JSON validity, typecheck, tests. Must exit 0.
 - `npm run lint:fix` and `npm run format`: apply fixes.
+- Never install or build in a live Foundry mount (a bind-mounted module folder); build in a worktree and copy `dist/` over.
 - `git diff --stat` before committing
 
 ## Layout
 
-- `module.json`: manifest. Loads `scripts/module.js` (esmodule), `styles/module.css`, `languages/en.json`, plus `scripts/lib/lib.js` via `scripts`.
-- `scripts/module.js`: entry. `init` registers settings; `ready` starts `actor` and `encounter`.
-- `scripts/settings.js`: `FWISettings` singleton, registers and reads world settings.
-- `scripts/actor.js`: `FWIActor` singleton. Per-actor LED range flags, sheet header button, HP-change hook, summon tracking, builds a segment descriptor per actor.
-- `scripts/encounter.js`: `FWIEncounter` singleton. Combat hooks (GM client only), builds the de-duplicated segment list for a combat.
-- `scripts/wled.js`: `FWIWled` singleton. All WLED HTTP JSON API access, segment create/update, colour maths, response cache.
-- `styles/module.css` and `scripts/lib/lib.js`: both empty.
-- `languages/en.json`: holds one placeholder key (`MODULE.hello`).
-- `.github/workflows/main.yml`: release workflow, builds `module.zip`.
+- `module.json`: manifest. Loads `dist/scripts/module.js` (esmodule) and `dist/languages/en.json`.
+- `src/scripts/module.ts`: entry. Hook registration only; every handler goes through `guard`.
+- `src/scripts/encounter.ts`: combat and HP handlers, builds segment updates from descriptors, `warnIfNoUri`.
+- `src/scripts/settings.ts`: registers the five world settings and reads them.
+- `src/scripts/segment-descriptor.ts`, `dedupe.ts`, `segment-key.ts`, `colors.ts`, `summons.ts`, `ownership.ts`, `actor-data.ts`: pure logic (describe an actor, de-duplicate, key names, colours, summoner, player ownership).
+- `src/scripts/wled-client.ts`: `request` (timeout, GM-only throttled warning, never throws). `wled-segments.ts`: single promise queue, `applySegments`, `switchOff`. `writer.ts`: `isWriter`.
+- `src/scripts/constants.ts`, `logger.ts` (only place `console` is used), `guard.ts`, `wled-types.ts`.
+- `src/languages/en.json`: all strings, namespaced `foundry-wled.*`.
+- `test/*.test.mjs`: unit tests; `test/helpers-wled.mjs` has the fake game and fake WLED device.
+- `.github/workflows/main.yml`: release workflow, runs `npm ci && npm run build:all`, zips `module.json README.md LICENSE dist/`.
 
 ## Foundry integration
 
-- Hooks: `init` (settings), `ready` (actor, encounter), `combatStart`, `combatTurn`, `combatRound`, `deleteCombat` (registered only when `game.user.isGM`), `updateActor`, `dnd5e.postSummon`, and `get<SheetClass>HeaderButtons` for each character sheet class.
+- Hooks: `init` (settings), `ready` (missing-URI warning), `combatStart`, `combatTurn`, `combatRound`, `deleteCombat`, `updateActor`. Handlers run on every client but act only when `isWriter()` (the active GM).
 - Settings (world scope, namespace `foundry-wled`): `enable-encounter`, `uri` (WLED address, includes `http://`), `gm-start`, `gm-end`, `gm-inactive`.
-- Actor flags: `flags.foundry-wled.startLed`, `stopLed`, `parentActorId`. Read `flags.dnd5e.summonedCopy` (another package's namespace: read only, never write).
-- Network: `fetch` to `<uri>/json/state` in `FWIWled._query`. The only endpoint is the user-configured `uri` setting.
-- UI: a `DialogV2` per actor for start/end LED, opened from a sheet header button.
+- Actor flags: `flags.foundry-wled.startLed`, `stopLed`, `parentActorId` (read as numbers or numeric strings; `0` is valid). Read `flags.dnd5e.summonedCopy` and `flags.dnd5e.summon.origin` (another package's namespace: read only, never write).
+- Network: `fetch` to `<uri>/json/state` and `/json/info` in `wled-client.ts` only; the endpoint is the user-configured `uri` setting. The device resets segments at any time, so every queued operation reads fresh state and resolves segments by name.
 - WLED segments are matched by name. Names derive from the actor: first word of the name, lowercased, non `[a-z1-9]` stripped, plus `-pre` and `-post`. The GM area uses segment `dm`. Two actors sharing a first word share a segment.
-- dnd5e: `actor.system.attributes.hp` (`value`, `max`) is read directly. `dnd5e.postSummon` and `flags.dnd5e.summonedCopy` are unverified against dnd5e 6.x (known issue, not yet fixed). Do not assume they work on 6.x; feature-detect, and check the dnd5e source or release notes before relying on them.
-- Combat triggers are GM-client only. Actor HP updates (`updateActor`) fire on every client, so any client can push to WLED. Keep this in mind before adding socket or multi-client logic.
+- dnd5e: `actor.system.attributes.hp` (`value`, `max`) is read directly; `max <= 0` counts as 0 %. Summoners resolve via `flags.dnd5e.summon.origin`, falling back to the `parentActorId` flag. dnd5e 6.x behaviour of these flags is unverified live.
+- Only the active GM's client issues device requests. HP changes never write the `dm` segment.
 
 ## Known legacy patterns
 
-Per the strict upgrade rule, fix these in a separate preceding commit before changing the file. Migration-sized items: ask first.
-
-- `scripts/wled.js` `_query`: no `AbortController` timeout, no `response.ok` or `try`/`catch`, and the failure notification is an unimplemented `TODO`. Replace with a timeout and `ui.notifications.warn` on failure (GM only, no throw into hooks).
-- `scripts/wled.js` (`console.warn`, bare `TODO`s on lines ~79, 149, 161, 356) and `scripts/actor.js` (`console.warn`): replace with a module-id-prefixed logger and `TODO(#n)` issue references.
-- `scripts/actor.js` `getConfigButtonClick`: interpolates `actor.id` and flag values into `DialogV2` `content` as an HTML string. Replace with escaped values or DOM construction, and put the form in a Handlebars template.
-- `scripts/actor.js` `initSheet`: relies on V1 `get<SheetName>HeaderButtons` hooks and `app.object`. Replace with AppV2 header controls (`getHeaderControls...` hook or sheet `_getHeaderControls`) after checking foundryvtt.com/api/v14/. Whether this hook fires at all on dnd5e AppV2 sheets is unverified. Migration-sized: ask before converting.
-- `scripts/settings.js`, `scripts/actor.js`: hard-coded English UI text (setting names and hints, dialog labels, `WLED Configurations`). Replace with `game.i18n` keys in `languages/en.json` namespaced `foundry-wled.*`; remove the placeholder `MODULE.hello`.
-- `scripts/settings.js`: commented-out `use-freeze` setting. Delete it.
-- `scripts/lib/lib.js` (empty, loaded via `scripts` in `module.json`) and `styles/module.css` (empty, loaded via `styles`). Remove the files and the manifest entries, or give them a purpose.
-- `scripts/actor.js` `getActorSegment`: GM detection by user names `'Gamemaster'` and `'Table'`. Replace with `User#isGM` / permission-based checks.
-- `scripts/wled.js` `_getActorMainSegmentKey`: regex `[^a-z1-9]` drops `0`. Fix only with care, since existing WLED segment names depend on it.
+- No sheet header button yet: LED ranges can only be set via flags until the configuration UI (next PR) lands. The ignored-owner-accounts setting also arrives then; for now `isPlayerOwned` excludes GMs and Monk's Common Display accounts only.
 - `typescript-refactor` branch on the remote (last commit 2025-01-01, WIP) is stale. Do not use as a reference or merge from it.
 
 ## Verification checklist
 
 Static (report actual output):
 
-1. `npm run check` exits 0.
+1. `npm run check` and `npm run build:all` exit 0.
 2. `git status --porcelain` shows only intended files.
 
 Manual in Foundry (list them for the user; unverified until the user confirms):
@@ -68,14 +62,13 @@ Manual in Foundry (list them for the user; unverified until the user confirms):
 4. HP colour: damage and heal a PC and an NPC; confirm segment colour moves green to red with HP.
 5. Summoned creature: summon with dnd5e, confirm it uses the parent's segment and `parentActorId` flag is set (check on both dnd5e 5.3.3 and 6.x).
 6. Initiative mode: a combatant with no LED range and a shared first name; confirm de-duplication and that the active turn is highlighted.
-7. Sheet header button: open a character sheet, set start/end LEDs, reopen and confirm they persist.
+7. Two browsers (GM and a player/Table): only the GM's client sends WLED requests.
 8. Browser console: no deprecation warnings.
 
 ## Gotchas
 
-- The release workflow's `zip` step lists folders explicitly, and its "Verify Archive Contents" step fails the release if a path referenced by `module.json` is missing. Add any new top-level folder to the `zip` step.
+- The release workflow builds `dist/` and zips `module.json README.md LICENSE dist/`; its "Verify Archive Contents" step fails the release if a path referenced by `module.json` is missing. Add any new top-level folder to the `zip` step.
 - `module.json` is a manifest-plus template: keep `#{VERSION}#`, `#{URL}#`, `#{MANIFEST}#`, `#{DOWNLOAD}#`.
 - `module.json` `library` must be boolean `false`, not a string.
-- `getSegments` caches the WLED state; the cache clears only after a non-GET `_query`. Changes made on the device directly are not seen until then.
-- `scripts/wled.js` assumes segment 0 exists and builds a default segment 0 with `stop: 120` if the device returns none.
-- LED indices are stored in flags as strings from the dialog and parsed with `Number.parseInt` in `getActorSegment`.
+- Segment keys use the regex `[^a-z1-9]` (drops `0`) on the first word of the actor name; existing device segment names depend on it. Actors sharing a first word share a segment. Names that strip to nothing are skipped.
+- Segment ids are never cached: they are valid only inside one queued operation. `maxseg` is cached.

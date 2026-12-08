@@ -1,5 +1,13 @@
 # Changelog
 - Unreleased
+  - Rebuilt in TypeScript; the module now loads from `dist/`
+  - Only the active GM's client talks to WLED
+  - WLED failures are timed out and reported to the GM (at most one warning per 30 s) without interrupting combat
+  - Segments are recreated when the device has reset, and requests run in order
+  - Summoned creatures follow their summoner (dnd5e 5.x and 6.x)
+  - Combatants use their token actor's HP; empty combats and zero max HP no longer error
+  - GM and Monk's Common Display accounts no longer count as player owners (replaces the hardcoded Gamemaster/Table names)
+  - All text is translatable
   - Raising minimum Foundry version to v13 (verified v14)
   - Updating dnd5e compatibility to 5.3.3+ (verified 6.0.6)
   - Fixing release package missing translation files
