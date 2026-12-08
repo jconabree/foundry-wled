@@ -13,7 +13,7 @@ Set the WLED address in the module settings and enable Auto Encounter. In combat
 
 ### Setting LED ranges
 
-Open a character sheet you own, open the sheet's header menu (the controls toggle) and choose **WLED Configuration**. Enter the first and last LED of that character's strip section, or leave both blank to remove it. NPCs and characters without a range use the GM area.
+Open a character sheet you own, open the sheet's header menu (the controls toggle) and choose **WLED Configuration**. Enter the first LED and the end LED (the first LED after the range; the end must be greater than the start), or leave both blank to clear the range. A player-owned character without a range is skipped; any other actor without a range (NPCs, GM-owned characters) uses the GM area.
 
 ### Ignored Owner Accounts
 
