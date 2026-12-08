@@ -11,7 +11,7 @@ const close = (actual, expected) => {
 
 test('healthColor at 0, 50, 100', () => {
     close(healthColor(0), [255, 0, 5]);
-    close(healthColor(50), [127.5, 127.5, 5]);
+    close(healthColor(50), [128, 127, 5]);
     close(healthColor(100), [0, 255, 5]);
 });
 
@@ -23,4 +23,10 @@ test('healthColor clamps out-of-range percentages', () => {
 test('gmColor is white when active, grey at the inactive strength otherwise', () => {
     assert.deepEqual(gmColor(true, 40), [255, 255, 255]);
     assert.deepEqual(gmColor(false, 40), [40, 40, 40]);
+});
+
+test('healthColor channels are integers', () => {
+    for (const percent of [1, 33, 49.9, 77]) {
+        healthColor(percent).forEach((v) => assert.ok(Number.isInteger(v), `${percent}: ${v}`));
+    }
 });
