@@ -215,3 +215,25 @@ test('updateCombat does nothing on a non-writer client', async () => {
     });
     assert.equal(device.requests.length, 0);
 });
+
+test('deleting one combat only switches off the names that combat lit', async () => {
+    const a = combat([{ actor: actor('Goblin', { start: 10, stop: 20 }) }], { id: 'a' });
+    const b = combat([{ actor: actor('Orc', { start: 30, stop: 40 }) }], { id: 'b' });
+    await onCombatUpdate(a, { turn: 0 });
+    await onCombatUpdate(b, { turn: 0 });
+    await onCombatDelete(a);
+
+    assert.equal(seg('goblin').on, false);
+    assert.equal(seg('orc').on, true);
+});
+
+test('deleting a combat that lit nothing leaves the live lights alone', async () => {
+    const live = combat([{ actor: actor('Goblin', { start: 10, stop: 20 }) }], { id: 'a' });
+    const prepared = combat([{ actor: actor('Goblin', { start: 10, stop: 20 }) }], { id: 'p' });
+    await onCombatUpdate(live, { turn: 0 });
+    const before = device.requests.length;
+    await onCombatDelete(prepared);
+
+    assert.equal(device.requests.length, before);
+    assert.equal(seg('goblin').on, true);
+});
