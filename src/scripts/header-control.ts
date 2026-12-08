@@ -18,6 +18,10 @@ interface AppLike {
 
 /** Adds the LED-range entry to the header menu of an owned character sheet (decided at hook time). */
 export function addLedConfigControl(app: object, controls: HeaderControl[]): void {
+    if (!(app instanceof foundry.applications.sheets.ActorSheetV2)) {
+        return;
+    }
+
     const actor = (app as AppLike).document;
 
     if (!(actor instanceof Actor) || actor.type !== 'character') {
@@ -36,7 +40,7 @@ export function addLedConfigControl(app: object, controls: HeaderControl[]): voi
 
     controls.push({
         action: ACTION,
-        label: `${MODULE_ID}.ledConfig.title`,
+        label: `${MODULE_ID}.ledConfig.menu`,
         icon: 'fa-solid fa-lightbulb',
         ownership: 'OWNER',
         onClick: () => open(actor as Actor),

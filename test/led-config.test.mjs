@@ -42,7 +42,9 @@ beforeEach(() => {
     groups = [];
     numberInputs = [];
     globalThis.document = { createElement: () => new FakeDiv() };
-    globalThis.game = { i18n: { localize: (k) => k } };
+    globalThis.game = {
+        i18n: { localize: (k) => k, format: (k, d) => `${k}|${d.name}` },
+    };
     globalThis.ui = { notifications: { warn: () => {} } };
     globalThis.foundry = {
         applications: {
@@ -78,7 +80,7 @@ test('validateLedInput', () => {
     assert.deepEqual(validateLedInput('', ''), { kind: 'clear' });
     assert.deepEqual(validateLedInput('  ', ' '), { kind: 'clear' });
     assert.deepEqual(validateLedInput('3', '9'), { kind: 'save', start: 3, stop: 9 });
-    assert.deepEqual(validateLedInput('0', '0'), { kind: 'save', start: 0, stop: 0 });
+    assert.deepEqual(validateLedInput('0', '1'), { kind: 'save', start: 0, stop: 1 });
     for (const [a, b] of [
         ['9', '3'],
         ['-1', '4'],
@@ -86,6 +88,8 @@ test('validateLedInput', () => {
         ['3', ''],
         ['', '3'],
         ['1.5', '4'],
+        ['5', '5'],
+        ['0', '0'],
     ]) {
         assert.deepEqual(validateLedInput(a, b), { kind: 'invalid' }, `${a},${b}`);
     }
@@ -165,4 +169,9 @@ test('dismissing the dialog writes nothing', async () => {
     const actor = actorWith();
     await openLedConfig(actor);
     assert.equal(actor.calls.set.length + actor.calls.unset.length, 0);
+});
+
+test('the dialog title is formatted with the actor name', async () => {
+    await openLedConfig(actorWith());
+    assert.equal(dialogArgs.window.title, 'foundry-wled.ledConfig.title|Hero');
 });

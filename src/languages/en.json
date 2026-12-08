@@ -11,12 +11,13 @@
   "foundry-wled.settings.gm-inactive.hint": "Brightness (0-255) of the GM area when it is not the GM's turn.",
   "foundry-wled.settings.ignored-owners.name": "Ignored Owner Accounts",
   "foundry-wled.settings.ignored-owners.hint": "Comma-separated user names (for example a shared Table account) that do not make an actor player-owned. Actors owned only by these accounts use the GM area.",
-  "foundry-wled.ledConfig.title": "WLED Configuration",
+  "foundry-wled.ledConfig.menu": "WLED Configuration",
+  "foundry-wled.ledConfig.title": "{name} WLED Configuration",
   "foundry-wled.ledConfig.start": "Start LED",
   "foundry-wled.ledConfig.stop": "End LED",
   "foundry-wled.ledConfig.hint": "Leave both blank to clear the range; the character then uses the GM area.",
   "foundry-wled.ledConfig.save": "Save",
-  "foundry-wled.ledConfig.invalid": "Enter whole LED numbers with the end at or after the start, or leave both blank.",
+  "foundry-wled.ledConfig.invalid": "Enter whole LED numbers with the end after the start, or leave both blank.",
   "foundry-wled.warnings.unreachable": "WLED is unreachable. Check the WLED address in the module settings.",
   "foundry-wled.warnings.noUri": "Auto Encounter is enabled but no WLED address is set. Add it in the module settings."
 }

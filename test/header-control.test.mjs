@@ -3,6 +3,13 @@ import assert from 'node:assert/strict';
 import { addLedConfigControl } from '../dist/scripts/header-control.js';
 
 const realActor = globalThis.Actor;
+const realFoundry = globalThis.foundry;
+
+class FakeSheet {
+    constructor(document) {
+        this.document = document;
+    }
+}
 
 class FakeActor {
     constructor(type, isOwner) {
@@ -14,14 +21,16 @@ class FakeActor {
 
 beforeEach(() => {
     globalThis.Actor = FakeActor;
+    globalThis.foundry = { applications: { sheets: { ActorSheetV2: FakeSheet } } };
 });
 afterEach(() => {
     globalThis.Actor = realActor;
+    globalThis.foundry = realFoundry;
 });
 
 const run = (document) => {
     const controls = [{ action: 'other' }];
-    addLedConfigControl({ document }, controls);
+    addLedConfigControl(new FakeSheet(document), controls);
     return controls;
 };
 
@@ -30,7 +39,7 @@ test('adds a control for an owned character', () => {
     assert.equal(controls.length, 2);
     const added = controls[1];
     assert.equal(added.action, 'foundry-wled-config');
-    assert.equal(added.label, 'foundry-wled.ledConfig.title');
+    assert.equal(added.label, 'foundry-wled.ledConfig.menu');
     assert.equal(added.icon, 'fa-solid fa-lightbulb');
     assert.equal(added.ownership, 'OWNER');
     assert.equal(typeof added.onClick, 'function');
@@ -43,11 +52,17 @@ test('not added for NPCs, non-owners or non-actor apps', () => {
     assert.equal(run(undefined).length, 1);
 });
 
+test('not added for other apps whose document is an owned character', () => {
+    const controls = [];
+    addLedConfigControl({ document: new FakeActor('character', true) }, controls);
+    assert.equal(controls.length, 0);
+});
+
 test('not added twice', () => {
     const doc = new FakeActor('character', true);
     const controls = [];
-    addLedConfigControl({ document: doc }, controls);
-    addLedConfigControl({ document: doc }, controls);
+    addLedConfigControl(new FakeSheet(doc), controls);
+    addLedConfigControl(new FakeSheet(doc), controls);
     assert.equal(controls.length, 1);
 });
 
@@ -56,9 +71,10 @@ test('onClick opens the dialog for the sheet actor and never rejects', async () 
     let boom = false;
     const realGame = globalThis.game;
     const realFoundry = globalThis.foundry;
-    globalThis.game = { i18n: { localize: (k) => k } };
+    globalThis.game = { i18n: { localize: (k) => k, format: (k, d) => `${d.name} ${k}` } };
     globalThis.foundry = {
         applications: {
+            sheets: { ActorSheetV2: FakeSheet },
             api: {
                 DialogV2: {
                     input: async (cfg) => {
