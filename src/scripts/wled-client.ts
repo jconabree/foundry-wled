@@ -31,17 +31,18 @@ function fail(reason: string, error?: unknown): null {
  * @returns The parsed response, or null when unconfigured, unreachable, slow, or invalid.
  */
 export async function request<T>(path: 'state' | 'info', body?: object): Promise<T | null> {
-    const settings = game.settings as unknown as {
-        get(namespace: string, key: string): unknown;
-    };
-    const configured = settings?.get(MODULE_ID, SETTINGS.URI);
-    const uri = (typeof configured === 'string' ? configured : '').trim().replace(/\/+$/, '');
-    if (!uri) return null;
-
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+    let timer: ReturnType<typeof setTimeout> | undefined;
 
     try {
+        const settings = game.settings as unknown as {
+            get(namespace: string, key: string): unknown;
+        };
+        const configured = settings.get(MODULE_ID, SETTINGS.URI);
+        const uri = (typeof configured === 'string' ? configured : '').trim().replace(/\/+$/, '');
+        if (!uri) return null;
+
+        timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
         const init: RequestInit = { signal: controller.signal };
         if (body) {
             init.method = 'POST';
@@ -56,6 +57,6 @@ export async function request<T>(path: 'state' | 'info', body?: object): Promise
     } catch (error) {
         return fail(controller.signal.aborted ? 'timeout' : 'error', error);
     } finally {
-        clearTimeout(timer);
+        if (timer !== undefined) clearTimeout(timer);
     }
 }
