@@ -19,7 +19,7 @@
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "check:json": "node -e \"for (const f of process.argv.slice(1)) JSON.parse(require('fs').readFileSync(f, 'utf8'))\" module.json languages/en.json src/languages/en.json",
+    "check:json": "node -e \"for (const f of process.argv.slice(1)) JSON.parse(require('fs').readFileSync(f, 'utf8'))\" module.json src/languages/en.json",
     "typecheck": "tsc --noEmit",
     "check": "npm run lint && npm run format:check && npm run check:json && npm run typecheck && npm run test"
   },

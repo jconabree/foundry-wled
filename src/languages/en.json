@@ -1,4 +1,14 @@
 {
-  "MODULE.hello": "hello",
-  "foundry-wled.warnings.unreachable": "WLED is unreachable. Check the WLED address in the module settings."
+  "foundry-wled.settings.enable-encounter.name": "Enable Auto Encounter",
+  "foundry-wled.settings.enable-encounter.hint": "Light the WLED segments for combat turns and HP changes.",
+  "foundry-wled.settings.uri.name": "WLED Address",
+  "foundry-wled.settings.uri.hint": "Include http://",
+  "foundry-wled.settings.gm-start.name": "GM Area Start LED",
+  "foundry-wled.settings.gm-start.hint": "First LED of the GM area.",
+  "foundry-wled.settings.gm-end.name": "GM Area End LED",
+  "foundry-wled.settings.gm-end.hint": "Last LED of the GM area.",
+  "foundry-wled.settings.gm-inactive.name": "GM Area Inactive Strength",
+  "foundry-wled.settings.gm-inactive.hint": "Brightness (0-255) of the GM area when it is not the GM's turn.",
+  "foundry-wled.warnings.unreachable": "WLED is unreachable. Check the WLED address in the module settings.",
+  "foundry-wled.warnings.noUri": "Auto Encounter is enabled but no WLED address is set. Add it in the module settings."
 }
