@@ -30,14 +30,12 @@
     ],
     "requires": []
   },
-  "esmodules": ["scripts/module.js"],
-  "scripts": ["scripts/lib/lib.js"],
-  "styles": ["styles/module.css"],
+  "esmodules": ["dist/scripts/module.js"],
   "languages": [
     {
       "lang": "en",
       "name": "English",
-      "path": "languages/en.json"
+      "path": "dist/languages/en.json"
     }
   ],
   "url": "#{URL}#",
