@@ -22,7 +22,7 @@ export function validateLedInput(start: string, stop: string): LedInput {
     const from = Number.parseInt(a, 10);
     const to = Number.parseInt(b, 10);
 
-    return to >= from ? { kind: 'save', start: from, stop: to } : { kind: 'invalid' };
+    return to > from ? { kind: 'save', start: from, stop: to } : { kind: 'invalid' };
 }
 
 interface FlagActor {
@@ -77,7 +77,10 @@ function buildContent(actor: Actor): HTMLDivElement {
 export async function openLedConfig(actor: Actor): Promise<void> {
     const dialog = foundry.applications.api.DialogV2 as unknown as DialogApi;
     const data = await dialog.input({
-        window: { title: `${actor.name} ${localize('title')}` },
+        window: {
+            title:
+                game.i18n?.format(`${MODULE_ID}.ledConfig.title`, { name: actor.name ?? '' }) ?? '',
+        },
         content: buildContent(actor),
         ok: { label: localize('save') },
     });
