@@ -7,6 +7,9 @@
   - Summoned creatures follow their summoner (dnd5e 5.x and 6.x)
   - Combatants use their token actor's HP; empty combats and zero max HP no longer error
   - GM and Monk's Common Display accounts no longer count as player owners (replaces the hardcoded Gamemaster/Table names)
+  - Character sheets get a "WLED Configuration" header control to set or clear the LED range
+  - New "Ignored Owner Accounts" setting (comma-separated user names) replaces the hardcoded account names
+  - A trailing slash on the WLED address no longer breaks requests
   - All text is translatable
   - Raising minimum Foundry version to v13 (verified v14)
   - Updating dnd5e compatibility to 5.3.3+ (verified 6.0.6)

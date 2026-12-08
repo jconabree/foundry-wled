@@ -24,6 +24,7 @@ export function isDisplayAccount(userId: string): boolean {
 
 export function isPlayerOwned(actor: Actor, ignoredNames: readonly string[] = []): boolean {
     const ownership = actorData(actor).ownership ?? {};
+    const ignored = ignoredNames.map((name) => name.trim().toLowerCase());
 
     return Object.entries(ownership).some(([userId, level]) => {
         if (level !== OWNER_LEVEL) {
@@ -35,7 +36,7 @@ export function isPlayerOwned(actor: Actor, ignoredNames: readonly string[] = []
         return (
             Boolean(user) &&
             !user?.isGM &&
-            !ignoredNames.includes(user?.name ?? '') &&
+            !ignored.includes((user?.name ?? '').trim().toLowerCase()) &&
             !isDisplayAccount(userId)
         );
     });

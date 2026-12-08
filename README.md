@@ -11,6 +11,14 @@ This module integrates Foundry VTT with WLED to control real-world LEDs.
 
 Set the WLED address in the module settings and enable Auto Encounter. In combat the active turn is highlighted, each character's segment shows its health, and the GM area dims when it is not the GM's turn. Only the active GM's browser talks to WLED.
 
+### Setting LED ranges
+
+Open a character sheet you own, open the sheet's header menu (the controls toggle) and choose **WLED Configuration**. Enter the first and last LED of that character's strip section, or leave both blank to remove it. NPCs and characters without a range use the GM area.
+
+### Ignored Owner Accounts
+
+A character owned by a player account normally needs its own LED range. List shared accounts (for example a `Table` user, comma-separated, case-insensitive) in **Ignored Owner Accounts** and actors owned only by them are treated like GM actors. Monk's Common Display accounts are already ignored.
+
 ## Roadmap
 - Future Release
   - Control general (segment 0) effects

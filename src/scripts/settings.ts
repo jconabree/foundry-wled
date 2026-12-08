@@ -61,6 +61,14 @@ export function registerSettings({ onEnableChange }: RegisterOptions = {}): void
         type: new NumberField({ min: 0, max: 255, initial: 255, nullable: false }),
         default: 255,
     });
+
+    api().register(MODULE_ID, SETTINGS.IGNORED_OWNERS, {
+        ...text(SETTINGS.IGNORED_OWNERS),
+        scope: 'world',
+        config: true,
+        type: new StringField({ initial: '', blank: true }),
+        default: '',
+    });
 }
 
 function read(key: string): unknown {
@@ -89,4 +97,21 @@ export function gmArea(): { start: number; stop: number; inactive: number } {
         stop: readNumber(SETTINGS.GM_END),
         inactive: readNumber(SETTINGS.GM_INACTIVE),
     };
+}
+
+/** Splits the comma-separated setting into trimmed, lowercased, non-empty names. */
+export function parseIgnoredOwners(raw: unknown): string[] {
+    if (typeof raw !== 'string') {
+        return [];
+    }
+
+    return raw
+        .split(',')
+        .map((name) => name.trim().toLowerCase())
+        .filter((name) => name !== '');
+}
+
+/** User names whose ownership does not make an actor player-owned. Read at call time. */
+export function ignoredOwners(): string[] {
+    return parseIgnoredOwners(read(SETTINGS.IGNORED_OWNERS));
 }
