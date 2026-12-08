@@ -54,3 +54,18 @@ export function fakeDevice(initialSegs = [{ id: 0, start: 0, stop: 120 }], { max
     };
     return device;
 }
+
+/** A users collection: iterable like Foundry's, with get(id). Each user gets its id. */
+export function fakeUsers(map = {}) {
+    const users = Object.entries(map).map(([id, user]) => ({ id, ...user }));
+    return {
+        get: (id) => users.find((u) => u.id === id),
+        [Symbol.iterator]: () => users[Symbol.iterator](),
+    };
+}
+
+/** Actor.testUserPermission stand-in: OWNER when the user (or default) is level 3 in `this.ownership`. */
+export function ownerPermission(user, level) {
+    const o = this.ownership ?? {};
+    return level === 'OWNER' && (o[user.id] === 3 || (o[user.id] === undefined && o.default === 3));
+}

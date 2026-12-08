@@ -1,6 +1,6 @@
 import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { installGlobals, fakeDevice } from './helpers-wled.mjs';
+import { installGlobals, fakeDevice, fakeUsers, ownerPermission } from './helpers-wled.mjs';
 import {
     onCombatUpdate,
     onUpdateCombat,
@@ -28,6 +28,7 @@ function actor(name, { hp = 10, max = 10, start, stop, type = 'npc' } = {}) {
         system: { attributes: { hp: { value: hp, max } } },
         flags: {},
         ownership: {},
+        testUserPermission: ownerPermission,
         getFlag: (scope, key) => (scope === 'foundry-wled' ? flags[scope][key] : undefined),
     };
 }
@@ -178,9 +179,7 @@ test('no URI warning when a URI is set, encounters are off, or the user is a pla
 });
 
 test('an actor owned only by an ignored account uses the GM area', async () => {
-    globalThis.game.users = {
-        get: (id) => (id === 'tbl' ? { name: 'Table', isGM: false } : undefined),
-    };
+    globalThis.game.users = fakeUsers({ tbl: { name: 'Table', isGM: false } });
     const pc = actor('Hero');
     pc.ownership = { tbl: 3 };
 
