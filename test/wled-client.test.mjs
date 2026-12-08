@@ -65,9 +65,31 @@ test('timeout aborts a never-resolving fetch and returns null', async () => {
         new Promise((_resolve, reject) => {
             init.signal.addEventListener('abort', () => reject(new Error('aborted')));
         });
-    const pending = request('state');
-    mock.timers.tick(5000);
+    let settled = false;
+    const pending = request('state').then((value) => {
+        settled = true;
+        return value;
+    });
+    mock.timers.tick(4999);
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.equal(settled, false);
+    assert.equal(env.warnings.length, 0);
+    mock.timers.tick(1);
     assert.equal(await pending, null);
+    assert.equal(env.warnings.length, 1);
+});
+
+test('a throwing settings.get resolves null without throwing', async () => {
+    globalThis.game.settings.get = () => {
+        throw new Error('not registered');
+    };
+    let calls = 0;
+    globalThis.fetch = async () => {
+        calls++;
+        return okResponse({});
+    };
+    assert.equal(await request('state'), null);
+    assert.equal(calls, 0);
 });
 
 test('non-OK response returns null', async () => {

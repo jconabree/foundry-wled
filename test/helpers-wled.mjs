@@ -12,7 +12,7 @@ export function installGlobals({ uri = 'http://wled.local', isGM = true, isActiv
 }
 
 /** A fake WLED device with a mutable segment list; records every request. */
-export function fakeDevice(initialSegs = [{ id: 0, start: 0, stop: 120 }]) {
+export function fakeDevice(initialSegs = [{ id: 0, start: 0, stop: 120 }], { maxseg } = {}) {
     const device = {
         segs: initialSegs.map((s) => ({ ...s })),
         requests: [],
@@ -22,6 +22,11 @@ export function fakeDevice(initialSegs = [{ id: 0, start: 0, stop: 120 }]) {
     };
     device.fetch = async (url, init = {}) => {
         const method = init.method ?? 'GET';
+        if (url.endsWith('/info')) {
+            device.requests.push({ url, method, body: undefined });
+            const info = maxseg === undefined ? {} : { leds: { maxseg } };
+            return { ok: true, status: 200, json: async () => info };
+        }
         const body = init.body ? JSON.parse(init.body) : undefined;
         device.requests.push({ url, method, body });
         // Yield so overlapping operations can interleave if the code allows it.

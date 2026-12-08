@@ -6,6 +6,27 @@ import type { SegmentUpdate, WledSegment, WledState } from './wled-types.js';
 const DEFAULT_SEGMENT = { id: 0, start: 0, stop: 120 };
 const BLANK: [number, number, number] = [0, 0, 0];
 
+const FALLBACK_MAXSEG = 32;
+let maxSegCache: number | undefined;
+
+/** Test hook: forget the cached device limits. */
+export function resetDeviceCache(): void {
+    maxSegCache = undefined;
+}
+
+/** maxseg is a hardware constant, so it is cached (unlike segment ids). */
+async function readMaxSeg(): Promise<number> {
+    if (maxSegCache !== undefined) return maxSegCache;
+
+    const info = await request<{ leds?: { maxseg?: unknown } }>('info');
+    const value = info?.leds?.maxseg;
+    if (typeof value !== 'number' || !Number.isInteger(value) || value <= 0) {
+        return FALLBACK_MAXSEG;
+    }
+    maxSegCache = value;
+    return value;
+}
+
 let tail: Promise<unknown> = Promise.resolve();
 
 /**
@@ -56,6 +77,7 @@ export function applySegments(segments: SegmentUpdate[]): Promise<void> {
         for (const update of segments) wanted.set(update.name, update);
 
         const creates: object[] = [];
+        let maxSeg: number | undefined;
         if (!taken.has(DEFAULT_SEGMENT.id)) {
             taken.add(DEFAULT_SEGMENT.id);
             creates.push({ ...DEFAULT_SEGMENT });
@@ -64,7 +86,15 @@ export function applySegments(segments: SegmentUpdate[]): Promise<void> {
         for (const update of wanted.values()) {
             if (byName.has(update.name)) continue;
 
+            maxSeg ??= await readMaxSeg();
             const id = nextFreeId(taken);
+            if (id >= maxSeg) {
+                logger.warn(
+                    `No free WLED segment for "${update.name}" (maxseg ${maxSeg}); skipped`,
+                );
+                wanted.delete(update.name);
+                continue;
+            }
             byName.set(update.name, id);
             creates.push({
                 id,
@@ -77,7 +107,11 @@ export function applySegments(segments: SegmentUpdate[]): Promise<void> {
             });
         }
 
-        if (creates.length > 0) await request('state', { seg: creates });
+        if (creates.length > 0 && (await request('state', { seg: creates })) === null) {
+            logger.debug('WLED create failed; skipping update for this operation');
+            return;
+        }
+        if (wanted.size === 0) return;
 
         const updates = [...wanted.values()].map((update) => ({
             id: byName.get(update.name),
