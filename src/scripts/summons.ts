@@ -13,9 +13,7 @@ function parentActorId(actor: Actor): string | undefined {
 }
 
 export function isSummon(actor: Actor): boolean {
-    return Boolean(
-        actorData(actor).flags?.dnd5e?.summonedCopy || originUuid(actor) || parentActorId(actor),
-    );
+    return Boolean(originUuid(actor) || parentActorId(actor));
 }
 
 function actorFromUuid(uuid: string): Actor | null {

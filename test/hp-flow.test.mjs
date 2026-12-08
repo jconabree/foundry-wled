@@ -70,15 +70,28 @@ test('an hp change never writes the dm segment (GM-area actor)', async () => {
     assert.equal(device.requests.length, 0);
 });
 
-test('a summoned actor updates the summoner segment', async () => {
+test('a summoned actor updates the summoner segment (summon origin)', async () => {
+    const summoner = actor('Goblin', { start: 10, stop: 20 });
+    const realFromUuidSync = globalThis.fromUuidSync;
+    globalThis.fromUuidSync = (uuid) => (uuid === 'Item.live' ? { actor: summoner } : null);
+    try {
+        const wolf = actor('Wolf', {
+            hp: 5,
+            flags: { dnd5e: { summon: { origin: 'Item.live' } } },
+        });
+        await onActorUpdate(wolf, hpChange);
+    } finally {
+        globalThis.fromUuidSync = realFromUuidSync;
+    }
+
+    assert.ok(seg('goblin'));
+    assert.equal(seg('wolf'), undefined);
+});
+
+test('a legacy parentActorId-only summon still resolves to the summoner', async () => {
     const summoner = actor('Goblin', { start: 10, stop: 20 });
     globalThis.game.actors = { get: (id) => (id === 'p1' ? summoner : undefined) };
-    const wolf = actor('Wolf', {
-        hp: 5,
-        flags: { dnd5e: { summonedCopy: true } },
-        parent: 'p1',
-    });
-    await onActorUpdate(wolf, hpChange);
+    await onActorUpdate(actor('Wolf', { hp: 5, parent: 'p1' }), hpChange);
 
     assert.ok(seg('goblin'));
     assert.equal(seg('wolf'), undefined);
