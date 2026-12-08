@@ -1,4 +1,0 @@
-{
-  "MODULE.hello": "hello",
-  "foundry-wled.warnings.unreachable": "WLED is unreachable. Check the WLED address in the module settings."
-}
