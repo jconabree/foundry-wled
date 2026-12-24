@@ -13,23 +13,22 @@ export function dedupeSegments(
 ): ActiveDescriptor[] {
     const unique = new Map<string, ActiveDescriptor>();
 
-    descriptors.forEach((descriptor, index) => {
+    for (const [index, descriptor] of descriptors.entries()) {
         if (!descriptor) {
-            return;
+            continue;
         }
 
         const candidate = { ...descriptor, isActive: index === activeIndex };
         const identity = identityOf(descriptor);
         const existing = unique.get(identity);
 
-        if (!existing) {
-            unique.set(identity, candidate);
-        } else if (candidate.isCharacter && !existing.isActive) {
+        if (!existing || (candidate.isCharacter && !existing.isActive)) {
             unique.set(identity, candidate);
         } else {
-            existing.isActive = existing.isActive || candidate.isActive;
+            existing.isActive ||= candidate.isActive;
         }
-    });
+    }
 
+    // eslint-disable-next-line unicorn/prefer-iterator-to-array -- Iterator#toArray is not in the ES2020 lib
     return [...unique.values()];
 }

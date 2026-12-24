@@ -49,7 +49,7 @@ test('not added for NPCs, non-owners or non-actor apps', () => {
     assert.equal(run(new FakeActor('npc', true)).length, 1);
     assert.equal(run(new FakeActor('character', false)).length, 1);
     assert.equal(run({ type: 'character', isOwner: true }).length, 1);
-    assert.equal(run(undefined).length, 1);
+    assert.equal(run().length, 1);
 });
 
 test('not added for other apps whose document is an owned character', () => {
@@ -68,7 +68,7 @@ test('not added twice', () => {
 
 test('onClick opens the dialog for the sheet actor and never rejects', async () => {
     const titles = [];
-    let boom = false;
+    let isBoom = false;
     const realGame = globalThis.game;
     const realFoundry = globalThis.foundry;
     globalThis.game = { i18n: { localize: (k) => k, format: (k, d) => `${d.name} ${k}` } };
@@ -79,7 +79,7 @@ test('onClick opens the dialog for the sheet actor and never rejects', async () 
                 DialogV2: {
                     input: async (cfg) => {
                         titles.push(cfg.window.title);
-                        if (boom) throw new Error('dialog failed');
+                        if (isBoom) throw new Error('dialog failed');
                         return null;
                     },
                 },
@@ -91,12 +91,12 @@ test('onClick opens the dialog for the sheet actor and never rejects', async () 
     try {
         const doc = new FakeActor('character', true);
         doc.name = 'Hero';
-        doc.getFlag = () => undefined;
+        doc.getFlag = () => {};
         const control = run(doc)[1];
         await control.onClick();
         assert.equal(titles.length, 1);
         assert.ok(titles[0].startsWith('Hero'));
-        boom = true;
+        isBoom = true;
         await assert.doesNotReject(async () => control.onClick());
         assert.equal(titles.length, 2);
     } finally {

@@ -1,5 +1,6 @@
 # Changelog
 - Unreleased
+  - Adopted the shared foundry-standards lint and format tooling; source cleaned up to match, with no intended behaviour change
   - Rebuilt in TypeScript; the module now loads from `dist/`
   - Only the active GM's client talks to WLED
   - WLED failures are timed out and reported to the GM (at most one warning per 30 s) without interrupting combat

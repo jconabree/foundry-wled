@@ -19,7 +19,7 @@ beforeEach(() => {
     live.clear();
     globalThis.game = {
         users: fakeUsers(users),
-        modules: { get: () => undefined },
+        modules: { get: () => {} },
         actors: { get: (id) => live.get(id) },
     };
     globalThis.fromUuidSync = () => null;
@@ -35,12 +35,11 @@ const makeActor = ({
     hp = { value: 5, max: 10 },
     flags = {},
     ownership = {},
-    dnd5e = {},
 } = {}) => ({
     name,
     type,
     system: hp === null ? {} : { attributes: { hp } },
-    flags: { dnd5e },
+    flags: { dnd5e: {} },
     ownership,
     testUserPermission: ownerPermission,
     getFlag: (scope, key) => (scope === 'foundry-wled' ? flags[key] : undefined),

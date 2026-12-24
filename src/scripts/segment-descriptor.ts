@@ -11,12 +11,16 @@ export interface LedRange {
 }
 
 export interface SegmentDescriptor {
-    /** Null for GM-area descriptors (the writer uses the GM segment). */
+    /**
+     * Null for GM-area descriptors (the writer uses the GM segment).
+     */
     key: SegmentKeys | null;
     isGmArea: boolean;
     isCharacter: boolean;
     healthPercent: number;
-    /** Null for GM-area descriptors (the writer uses the GM settings range). */
+    /**
+     * Null for GM-area descriptors (the writer uses the GM settings range).
+     */
     range: LedRange | null;
 }
 
@@ -26,6 +30,7 @@ function toLedNumber(value: unknown): number | null {
     }
 
     if (typeof value === 'string' && value.trim() !== '') {
+        // eslint-disable-next-line unicorn/prefer-number-coercion -- lenient parse: "10px" must still read as 10
         const parsed = Number.parseInt(value, 10);
 
         return Number.isNaN(parsed) ? null : parsed;
@@ -92,6 +97,7 @@ export function describeActor(
         return { key: null, isGmArea: true, isCharacter, healthPercent, range: null };
     }
 
+    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- runtime fallback kept; fvtt-types claims non-null
     const key = segmentKeysFor(segmentActor.name ?? '');
 
     if (!key) {

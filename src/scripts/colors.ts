@@ -7,9 +7,5 @@ export function healthColor(percent: number): Rgb {
 }
 
 export function gmColor(isActive: boolean, inactiveStrength: number): Rgb {
-    if (isActive) {
-        return [255, 255, 255];
-    }
-
-    return [inactiveStrength, inactiveStrength, inactiveStrength];
+    return isActive ? [255, 255, 255] : [inactiveStrength, inactiveStrength, inactiveStrength];
 }

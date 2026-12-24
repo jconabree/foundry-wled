@@ -4,9 +4,9 @@ import { healthColor, gmColor } from '../dist/scripts/colors.js';
 
 const close = (actual, expected) => {
     assert.equal(actual.length, 3);
-    actual.forEach((v, i) =>
-        assert.ok(Math.abs(v - expected[i]) < 1e-9, `${actual} vs ${expected}`),
-    );
+    for (const [i, v] of actual.entries()) {
+        assert.ok(Math.abs(v - expected[i]) < 1e-9, `${actual} vs ${expected}`);
+    }
 };
 
 test('healthColor at 0, 50, 100', () => {
@@ -27,6 +27,8 @@ test('gmColor is white when active, grey at the inactive strength otherwise', ()
 
 test('healthColor channels are integers', () => {
     for (const percent of [1, 33, 49.9, 77]) {
-        healthColor(percent).forEach((v) => assert.ok(Number.isInteger(v), `${percent}: ${v}`));
+        for (const v of healthColor(percent)) {
+            assert.ok(Number.isSafeInteger(v), `${percent}: ${v}`);
+        }
     }
 });

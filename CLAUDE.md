@@ -16,8 +16,10 @@ Node 24. `dist/` is git-ignored build output.
 - `npm run build:all`: clean, compile `src/scripts` (tsc) and copy `src/languages` to `dist/`. Foundry loads `dist/`, so rebuild after every source change.
 - `npm run watch:all`: rebuild on change.
 - `npm test`: `tsc` then `node --test "test/*.test.mjs"` (tests import from `dist/scripts/`, Foundry fakes on `globalThis`).
-- `npm run check`: lint, format check, JSON validity, typecheck, tests. Must exit 0.
-- `npm run lint:fix` and `npm run format`: apply fixes.
+- `npm run check`: ESLint, Stylelint, format check, JSON validity, typecheck, tests. Must exit 0.
+- `npm run lint` / `npm run lint:css`: ESLint / Stylelint (the repo has no CSS yet; an empty match passes).
+- `npm run typecheck`: `tsc --noEmit`.
+- `npm run lint:fix` and `npm run format`: apply fixes. Review what autofix changed before committing.
 - Never install or build in a live Foundry mount (a bind-mounted module folder); build in a worktree and copy `dist/` over.
 - `git diff --stat` before committing
 

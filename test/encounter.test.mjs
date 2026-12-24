@@ -12,20 +12,20 @@ import { resetDeviceCache, enqueue } from '../dist/scripts/wled-segments.js';
 import { resetWarnThrottle } from '../dist/scripts/wled-client.js';
 import logger from '../dist/scripts/logger.js';
 
-const realFetch = globalThis.fetch;
+const realFetch = fetch;
 const realDebug = logger.debug;
 const realWarn = logger.warn;
 let device;
 let env;
 
-function actor(name, { hp = 10, max = 10, start, stop, type = 'npc' } = {}) {
+function actor(name, { hp = 10, start, stop } = {}) {
     const flags = { 'foundry-wled': {} };
     if (start !== undefined) flags['foundry-wled'].startLed = start;
     if (stop !== undefined) flags['foundry-wled'].stopLed = stop;
     return {
         name,
-        type,
-        system: { attributes: { hp: { value: hp, max } } },
+        type: 'npc',
+        system: { attributes: { hp: { value: hp, max: 10 } } },
         flags: {},
         ownership: {},
         testUserPermission: ownerPermission,
@@ -41,8 +41,8 @@ beforeEach(() => {
     env.settings['gm-start'] = 100;
     env.settings['gm-end'] = 110;
     env.settings['gm-inactive'] = 40;
-    globalThis.game.users = { get: () => undefined };
-    globalThis.game.actors = { get: () => undefined };
+    globalThis.game.users = { get: () => {} };
+    globalThis.game.actors = { get: () => {} };
     resetWarnThrottle();
     resetDeviceCache();
     resetEncounterState();
@@ -61,7 +61,7 @@ afterEach(() => {
 const combat = (turns, extra = {}) => ({ active: true, turns, turn: 0, ...extra });
 
 test('combat turn lights the actor segments and the active turn', async () => {
-    const goblin = actor('Goblin Boss', { hp: 5, max: 10, start: '10', stop: '20' });
+    const goblin = actor('Goblin Boss', { hp: 5, start: '10', stop: '20' });
     const dm = actor('Ogre');
     await onCombatUpdate(combat([{ actor: goblin }, { actor: dm }]), { turn: 0 });
     await enqueue(async () => {});
@@ -87,8 +87,8 @@ test('the dm segment is white on the GM turn and the pre/post markers go dark', 
 });
 
 test('a combatant whose token actor differs uses the token actor HP', async () => {
-    const tokenActor = actor('Goblin', { hp: 2, max: 10, start: 10, stop: 20 });
-    const worldActor = actor('Goblin', { hp: 10, max: 10, start: 10, stop: 20 });
+    const tokenActor = actor('Goblin', { hp: 2, start: 10, stop: 20 });
+    const worldActor = actor('Goblin', { hp: 10, start: 10, stop: 20 });
     globalThis.game.actors = { get: () => worldActor }; // must not be consulted
     await onCombatUpdate(combat([{ actor: tokenActor, actorId: 'w' }]), { turn: 0 });
 

@@ -10,7 +10,7 @@ import {
 import { resetWarnThrottle } from '../dist/scripts/wled-client.js';
 import logger from '../dist/scripts/logger.js';
 
-const realFetch = globalThis.fetch;
+const realFetch = fetch;
 const realError = logger.error;
 const realWarn = logger.warn;
 const realDebug = logger.debug;
@@ -25,9 +25,13 @@ beforeEach(() => {
     device = fakeDevice();
     globalThis.fetch = device.fetch;
     errors = [];
-    logger.error = (...a) => errors.push(a);
+    logger.error = (...a) => {
+        errors.push(a);
+    };
     warns = [];
-    logger.warn = (...a) => warns.push(a);
+    logger.warn = (...a) => {
+        warns.push(a);
+    };
     logger.debug = () => {};
 });
 
@@ -39,13 +43,12 @@ afterEach(() => {
 });
 
 const posts = () => device.requests.filter((r) => r.method === 'POST');
-const upd = (name, start, stop, extra = {}) => ({
+const upd = (name, start, stop) => ({
     name,
     start,
     stop,
     on: true,
     col: [1, 2, 3],
-    ...extra,
 });
 
 test('enqueue runs operations strictly in order', async () => {
@@ -63,8 +66,7 @@ test('enqueue runs operations strictly in order', async () => {
             log.push('b-end');
         }),
         enqueue(async () => {
-            log.push('c-start');
-            log.push('c-end');
+            log.push('c-start', 'c-end');
         }),
     ]);
     assert.deepEqual(log, ['a-start', 'a-end', 'b-start', 'b-end', 'c-start', 'c-end']);
@@ -221,7 +223,7 @@ test('several creates in one call get distinct ids', async () => {
 test('missing default segment 0 plus several names together', async () => {
     device.reset([]);
     await applySegments([upd('a', 1, 2), upd('b', 3, 4)]);
-    const ids = device.segs.map((s) => s.id).sort();
+    const ids = device.segs.map((s) => s.id).toSorted((a, b) => a - b);
     assert.deepEqual(ids, [0, 1, 2]);
     assert.equal(device.segs.find((s) => s.id === 0).n, undefined);
 });
@@ -307,7 +309,7 @@ test('update ids come from the create response, not computed ids', async () => {
         return inner(url, init);
     };
     await applySegments([{ name: 'orc', start: 3, stop: 9, on: true, col: [9, 9, 9] }]);
-    const updates = device.requests.filter((r) => r.method === 'POST').at(-1).body.seg;
+    const updates = device.requests.findLast((r) => r.method === 'POST').body.seg;
     assert.equal(updates[0].id, 11);
 });
 

@@ -11,9 +11,7 @@ let groups;
 let numberInputs;
 
 class FakeDiv {
-    constructor() {
-        this.children = [];
-    }
+    children = [];
     append(...nodes) {
         this.children.push(...nodes);
     }
@@ -156,7 +154,9 @@ test('blank (null / empty) clears both flags', async () => {
 
 test('invalid input warns and writes nothing', async () => {
     const warnings = [];
-    globalThis.ui.notifications.warn = (m) => warnings.push(m);
+    globalThis.ui.notifications.warn = (m) => {
+        warnings.push(m);
+    };
     dialogResult = { startLed: 9, stopLed: 3 };
     const actor = actorWith();
     await openLedConfig(actor);

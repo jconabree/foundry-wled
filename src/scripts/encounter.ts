@@ -7,11 +7,15 @@ import { applySegments, switchOff } from './wled-segments.js';
 import type { Rgb, SegmentUpdate } from './wled-types.js';
 import { isWriter } from './writer.js';
 
+/* global game, ui -- Foundry runtime globals, declared so optional chaining on them is not flagged */
+
 // GM + Monk's Common Display are excluded by ownership.ts; the ignored-owners setting is read per call.
 const describeOpts = () => ({ ignoredNames: ignoredOwners() });
 const WHITE: Rgb = [255, 255, 255];
 
-/** Names of segments this client lit, per combat id, so one combat's end leaves the others lit. */
+/**
+ * Names of segments this client lit, per combat id, so one combat's end leaves the others lit.
+ */
 const lit = new Map<string, Set<string>>();
 
 const keyOf = (combat?: { id?: string | null } | null): string => combat?.id ?? '';
@@ -19,11 +23,13 @@ const keyOf = (combat?: { id?: string | null } | null): string => combat?.id ?? 
 function remember(combatId: string, updates: readonly SegmentUpdate[]): void {
     const names = lit.get(combatId) ?? new Set<string>();
 
-    updates.forEach(({ name }) => names.add(name));
+    for (const { name } of updates) names.add(name);
     lit.set(combatId, names);
 }
 
-/** Test hook: forget which segments were lit. */
+/**
+ * Test hook: forget which segments were lit.
+ */
 export function resetEncounterState(): void {
     lit.clear();
 }
@@ -38,7 +44,7 @@ interface CombatLike {
 function updatesFor(
     entry: ActiveDescriptor,
     gm: ReturnType<typeof gmArea>,
-    mainOnly = false,
+    isMainOnly = false,
 ): SegmentUpdate[] {
     if (entry.isGmArea || !entry.key || !entry.range) {
         return [
@@ -61,7 +67,7 @@ function updatesFor(
         col: healthColor(entry.healthPercent),
     };
 
-    if (mainOnly) {
+    if (isMainOnly) {
         return [main];
     }
 
@@ -133,7 +139,9 @@ export async function onCombatUpdate(
     await applySegments(updates);
 }
 
-/** The updateCombat hook (fires on every client): light when the turn, round or active state changed. */
+/**
+ * The updateCombat hook (fires on every client): light when the turn, round or active state changed.
+ */
 export async function onUpdateCombat(combat: CombatLike, changed: object): Promise<void> {
     if (!('turn' in changed || 'round' in changed || 'active' in changed)) {
         return;
@@ -151,11 +159,7 @@ export async function onCombatDelete(combat: CombatLike): Promise<void> {
 }
 
 export async function onActorUpdate(actor: Actor, changes: unknown): Promise<void> {
-    if (!isWriter() || !isEncounterEnabled()) {
-        return;
-    }
-
-    if (!game.combat?.isActive) {
+    if (!isWriter() || !isEncounterEnabled() || !game.combat?.isActive) {
         return;
     }
 
@@ -179,7 +183,9 @@ export async function onActorUpdate(actor: Actor, changes: unknown): Promise<voi
     await applySegments(updates);
 }
 
-/** Tells the active GM once when encounters are on but there is no WLED address to talk to. */
+/**
+ * Tells the active GM once when encounters are on but there is no WLED address to talk to.
+ */
 export function warnIfNoUri(): void {
     if (!isWriter() || !isEncounterEnabled() || hasUri()) {
         return;
