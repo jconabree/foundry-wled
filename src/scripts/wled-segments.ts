@@ -9,20 +9,26 @@ const BLANK: [number, number, number] = [0, 0, 0];
 const FALLBACK_MAXSEG = 32;
 let maxSegCache: number | undefined;
 
-/** Test hook: forget the cached device limits. */
+/**
+ * Test hook: forget the cached device limits.
+ */
 export function resetDeviceCache(): void {
+    // eslint-disable-next-line unicorn/no-top-level-assignment-in-function -- module-level state is intentional
     maxSegCache = undefined;
 }
 
-/** maxseg is a hardware constant, so it is cached (unlike segment ids). */
+/**
+ * maxseg is a hardware constant, so it is cached (unlike segment ids).
+ */
 async function readMaxSeg(): Promise<number> {
     if (maxSegCache !== undefined) return maxSegCache;
 
     const info = await request<{ leds?: { maxseg?: unknown } }>('info');
     const value = info?.leds?.maxseg;
-    if (typeof value !== 'number' || !Number.isInteger(value) || value <= 0) {
+    if (typeof value !== 'number' || !Number.isSafeInteger(value) || value <= 0) {
         return FALLBACK_MAXSEG;
     }
+    // eslint-disable-next-line unicorn/no-top-level-assignment-in-function -- module-level state is intentional
     maxSegCache = value;
     return value;
 }
@@ -34,15 +40,19 @@ let tail: Promise<unknown> = Promise.resolve();
  * logged and does not block the ones behind it.
  */
 export function enqueue<T>(op: () => Promise<T>): Promise<T | undefined> {
+    // eslint-disable-next-line unicorn/prefer-await -- the chain must be built synchronously to keep queue order
     const run = tail.then(op).catch((error: unknown) => {
         logger.error('Queued WLED operation failed', error);
         return undefined;
     });
+    // eslint-disable-next-line unicorn/no-top-level-assignment-in-function -- module-level state is intentional
     tail = run;
     return run;
 }
 
-/** Fresh device state. Ids are valid only within the operation that read them. */
+/**
+ * Fresh device state. Ids are valid only within the operation that read them.
+ */
 async function readSegments(): Promise<WledSegment[] | null> {
     const state = await request<WledState>('state');
     return state && Array.isArray(state.seg) ? state.seg : null;
@@ -98,8 +108,9 @@ export function applySegments(segments: SegmentUpdate[]): Promise<void> {
             const id = nextFreeId(taken);
             if (id >= maxSeg) {
                 logger.warn(
-                    `No free WLED segment for "${update.name}" (maxseg ${maxSeg}); skipped`,
+                    `No free WLED segment for "${update.name}" (maxseg ${String(maxSeg)}); skipped`,
                 );
+                // eslint-disable-next-line unicorn/no-loop-iterable-mutation -- deleting the current Map entry mid-iteration is safe
                 wanted.delete(update.name);
                 continue;
             }
@@ -153,7 +164,9 @@ function clampStart(update: SegmentUpdate): number {
     return update.name.endsWith(PRE_SUFFIX) ? Math.max(0, update.start) : update.start;
 }
 
-/** Turns the named segments off; names the device does not have are ignored. */
+/**
+ * Turns the named segments off; names the device does not have are ignored.
+ */
 export function switchOff(names: string[]): Promise<void> {
     return enqueue(async () => {
         if (names.length === 0) return;

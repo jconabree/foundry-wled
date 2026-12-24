@@ -27,7 +27,7 @@ beforeEach(() => {
                     if (playerdata instanceof Error) throw playerdata;
                     return playerdata;
                 }
-                return undefined;
+                return;
             },
         },
     };

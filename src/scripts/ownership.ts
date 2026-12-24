@@ -1,3 +1,5 @@
+/* global game -- Foundry runtime globals, declared so optional chaining on them is not flagged */
+
 const MCD_ID = 'monks-common-display';
 
 interface DisplayEntry {
@@ -5,11 +7,13 @@ interface DisplayEntry {
 }
 
 export function isDisplayAccount(userId: string): boolean {
+    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- runtime fallback kept; fvtt-types claims non-null
     if (!game.modules?.get(MCD_ID)?.active) {
         return false;
     }
 
     try {
+        // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- runtime fallback kept; fvtt-types claims non-null
         const playerdata = game.settings?.get(MCD_ID as never, 'playerdata' as never) as unknown as
             Record<string, DisplayEntry> | undefined;
 
@@ -20,14 +24,19 @@ export function isDisplayAccount(userId: string): boolean {
 }
 
 export function isPlayerOwned(actor: Actor, ignoredNames: readonly string[] = []): boolean {
-    const ignored = ignoredNames.map((name) => name.trim().toLowerCase());
+    const ignored = new Set(ignoredNames.map((name) => name.trim().toLowerCase()));
+    // eslint-disable-next-line unicorn/prefer-spread -- Array.from tolerates a non-iterable collection; spread would throw
     const users = Array.from(game.users ?? []) as unknown as User[];
 
     return users.some((user) => {
-        if (user.isGM || ignored.includes((user.name ?? '').trim().toLowerCase())) {
-            return false;
-        }
+        // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- runtime fallback kept; fvtt-types claims non-null
+        const name = user.name ?? '';
 
-        return !isDisplayAccount(user.id ?? '') && actor.testUserPermission(user, 'OWNER');
+        return (
+            !user.isGM &&
+            !ignored.has(name.trim().toLowerCase()) &&
+            !isDisplayAccount(user.id ?? '') &&
+            actor.testUserPermission(user, 'OWNER')
+        );
     });
 }

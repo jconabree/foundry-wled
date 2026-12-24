@@ -6,12 +6,12 @@ import { resetDeviceCache } from '../dist/scripts/wled-segments.js';
 import { resetWarnThrottle } from '../dist/scripts/wled-client.js';
 import logger from '../dist/scripts/logger.js';
 
-const realFetch = globalThis.fetch;
+const realFetch = fetch;
 const realDebug = logger.debug;
 let device;
 let env;
 
-function actor(name, { hp = 10, max = 10, start, stop, flags = {}, parent } = {}) {
+function actor(name, { hp = 10, start, stop, flags = {}, parent } = {}) {
     const own = {};
     if (start !== undefined) own.startLed = start;
     if (stop !== undefined) own.stopLed = stop;
@@ -19,7 +19,7 @@ function actor(name, { hp = 10, max = 10, start, stop, flags = {}, parent } = {}
     return {
         name,
         type: 'npc',
-        system: { attributes: { hp: { value: hp, max } } },
+        system: { attributes: { hp: { value: hp, max: 10 } } },
         flags,
         ownership: {},
         testUserPermission: ownerPermission,
@@ -35,8 +35,8 @@ beforeEach(() => {
     env.settings['enable-encounter'] = true;
     env.settings['gm-start'] = 100;
     env.settings['gm-end'] = 110;
-    globalThis.game.users = { get: () => undefined };
-    globalThis.game.actors = { get: () => undefined };
+    globalThis.game.users = { get: () => {} };
+    globalThis.game.actors = { get: () => {} };
     globalThis.game.combat = { isActive: true };
     resetWarnThrottle();
     resetDeviceCache();

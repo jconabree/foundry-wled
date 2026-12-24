@@ -31,14 +31,10 @@ afterEach(() => {
 
 test('registers exactly the five existing keys plus ignored-owners in the module namespace', () => {
     registerSettings();
-    assert.deepEqual(Object.keys(registered).sort(), [
-        'enable-encounter',
-        'gm-end',
-        'gm-inactive',
-        'gm-start',
-        'ignored-owners',
-        'uri',
-    ]);
+    assert.deepEqual(
+        Object.keys(registered).toSorted((a, b) => a.localeCompare(b)),
+        ['enable-encounter', 'gm-end', 'gm-inactive', 'gm-start', 'ignored-owners', 'uri'],
+    );
     for (const entry of Object.values(registered)) assert.equal(entry.ns, 'foundry-wled');
 });
 
@@ -73,7 +69,11 @@ test('names and hints are i18n keys; all are world scoped and configurable', () 
 
 test('the enable setting reports changes to the callback', () => {
     const seen = [];
-    registerSettings({ onEnableChange: (value) => seen.push(value) });
+    registerSettings({
+        onEnableChange: (value) => {
+            seen.push(value);
+        },
+    });
     registered['enable-encounter'].data.onChange(true);
     assert.deepEqual(seen, [true]);
 });
@@ -92,7 +92,7 @@ test('ignored-owners is a world StringField defaulting to empty', () => {
 test('parseIgnoredOwners splits, trims, lowercases and drops empties', () => {
     assert.deepEqual(parseIgnoredOwners(' Table, Screen ,, TV '), ['table', 'screen', 'tv']);
     assert.deepEqual(parseIgnoredOwners(''), []);
-    assert.deepEqual(parseIgnoredOwners(undefined), []);
+    assert.deepEqual(parseIgnoredOwners(), []);
     assert.deepEqual(parseIgnoredOwners(5), []);
 });
 

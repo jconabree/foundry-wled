@@ -15,10 +15,18 @@ function write(sink: (...data: unknown[]) => void, data: unknown[]) {
 }
 
 const logger = {
-    debug: (...data: unknown[]) => write(console.debug, data),
-    info: (...data: unknown[]) => write(console.info, data),
-    warn: (...data: unknown[]) => write(console.warn, data),
-    error: (...data: unknown[]) => write(console.error, data),
+    debug: (...data: unknown[]) => {
+        write(console.debug, data);
+    },
+    info: (...data: unknown[]) => {
+        write(console.info, data);
+    },
+    warn: (...data: unknown[]) => {
+        write(console.warn, data);
+    },
+    error: (...data: unknown[]) => {
+        write(console.error, data);
+    },
 };
 
 export default logger;

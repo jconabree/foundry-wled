@@ -4,7 +4,7 @@ import { installGlobals } from './helpers-wled.mjs';
 import { request, resetWarnThrottle } from '../dist/scripts/wled-client.js';
 import logger from '../dist/scripts/logger.js';
 
-const realFetch = globalThis.fetch;
+const realFetch = fetch;
 const realWarn = logger.warn;
 let env;
 let now;
@@ -65,14 +65,15 @@ test('timeout aborts a never-resolving fetch and returns null', async () => {
         new Promise((_resolve, reject) => {
             init.signal.addEventListener('abort', () => reject(new Error('aborted')));
         });
-    let settled = false;
+    let isSettled = false;
+    // eslint-disable-next-line unicorn/prefer-await -- the test must observe the still-pending promise
     const pending = request('state').then((value) => {
-        settled = true;
+        isSettled = true;
         return value;
     });
     mock.timers.tick(4999);
     await new Promise((resolve) => setImmediate(resolve));
-    assert.equal(settled, false);
+    assert.equal(isSettled, false);
     assert.equal(env.warnings.length, 0);
     mock.timers.tick(1);
     assert.equal(await pending, null);

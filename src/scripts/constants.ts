@@ -16,7 +16,7 @@ export const SETTINGS = {
 } as const;
 
 export const REQUEST_TIMEOUT_MS = 5000;
-export const WARN_THROTTLE_MS = 30000;
+export const WARN_THROTTLE_MS = 30_000;
 export const GM_SEGMENT = 'dm';
 export const PRE_SUFFIX = '-pre';
 export const POST_SUFFIX = '-post';

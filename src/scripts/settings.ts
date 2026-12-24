@@ -11,7 +11,7 @@ function api(): SettingsApi {
 }
 
 export interface RegisterOptions {
-    onEnableChange?: (value: boolean) => void;
+    onEnableChange?: (isEnabled: boolean) => void;
 }
 
 export function registerSettings({ onEnableChange }: RegisterOptions = {}): void {
@@ -99,19 +99,21 @@ export function gmArea(): { start: number; stop: number; inactive: number } {
     };
 }
 
-/** Splits the comma-separated setting into trimmed, lowercased, non-empty names. */
+/**
+ * Splits the comma-separated setting into trimmed, lowercased, non-empty names.
+ */
 export function parseIgnoredOwners(raw: unknown): string[] {
-    if (typeof raw !== 'string') {
-        return [];
-    }
-
-    return raw
-        .split(',')
-        .map((name) => name.trim().toLowerCase())
-        .filter((name) => name !== '');
+    return typeof raw === 'string'
+        ? raw
+              .split(',')
+              .map((name) => name.trim().toLowerCase())
+              .filter((name) => name !== '')
+        : [];
 }
 
-/** User names whose ownership does not make an actor player-owned. Read at call time. */
+/**
+ * User names whose ownership does not make an actor player-owned. Read at call time.
+ */
 export function ignoredOwners(): string[] {
     return parseIgnoredOwners(read(SETTINGS.IGNORED_OWNERS));
 }

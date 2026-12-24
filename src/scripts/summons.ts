@@ -2,6 +2,8 @@ import { actorData, readModuleFlag } from './actor-data.js';
 import { FLAGS } from './constants.js';
 import logger from './logger.js';
 
+/* global game -- Foundry runtime globals, declared so optional chaining on them is not flagged */
+
 function originUuid(actor: Actor): string | undefined {
     return actorData(actor).flags?.dnd5e?.summon?.origin;
 }
@@ -13,6 +15,7 @@ function parentActorId(actor: Actor): string | undefined {
 }
 
 export function isSummon(actor: Actor): boolean {
+    // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing -- an empty origin string must fall through to parentActorId
     return Boolean(originUuid(actor) || parentActorId(actor));
 }
 
@@ -35,5 +38,6 @@ export function resolveSummoner(actor: Actor): Actor | null {
 
     const parentId = parentActorId(actor);
 
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-class-instance-assignment -- fvtt-types document type from game.actors
     return (parentId ? game.actors?.get(parentId) : null) ?? null;
 }

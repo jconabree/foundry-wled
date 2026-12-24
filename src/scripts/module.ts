@@ -4,7 +4,11 @@ import { onActorUpdate, onCombatDelete, onUpdateCombat, warnIfNoUri } from './en
 import { registerSettings } from './settings.js';
 
 const onInit = guard(() => {
-    registerSettings({ onEnableChange: (enabled) => enabled && warnIfNoUri() });
+    registerSettings({
+        onEnableChange: (isEnabled) => {
+            if (isEnabled) warnIfNoUri();
+        },
+    });
 });
 const onReady = guard(() => {
     warnIfNoUri();

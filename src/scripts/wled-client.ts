@@ -1,11 +1,16 @@
 import logger from './logger.js';
 import { MODULE_ID, REQUEST_TIMEOUT_MS, SETTINGS, WARN_THROTTLE_MS } from './constants.js';
 
-let lastWarnAt = Number.NEGATIVE_INFINITY;
+/* global game, ui -- Foundry runtime globals, declared so optional chaining on them is not flagged */
 
-/** Test hook: forget the last warning time. */
+let lastWarnAt = -Infinity;
+
+/**
+ * Test hook: forget the last warning time.
+ */
 export function resetWarnThrottle(): void {
-    lastWarnAt = Number.NEGATIVE_INFINITY;
+    // eslint-disable-next-line unicorn/no-top-level-assignment-in-function -- module-level state is intentional
+    lastWarnAt = -Infinity;
 }
 
 function warnGm(): void {
@@ -14,6 +19,7 @@ function warnGm(): void {
     const now = Date.now();
     if (now - lastWarnAt < WARN_THROTTLE_MS) return;
 
+    // eslint-disable-next-line unicorn/no-top-level-assignment-in-function -- module-level state is intentional
     lastWarnAt = now;
     ui.notifications?.warn(game.i18n?.localize(`${MODULE_ID}.warnings.unreachable`) ?? '');
 }
@@ -42,7 +48,9 @@ export async function request<T>(path: 'state' | 'info', body?: object): Promise
         const uri = (typeof configured === 'string' ? configured : '').trim().replace(/\/+$/, '');
         if (!uri) return null;
 
-        timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+        timer = setTimeout(() => {
+            controller.abort();
+        }, REQUEST_TIMEOUT_MS);
         const init: RequestInit = { signal: controller.signal };
         if (body) {
             init.method = 'POST';
@@ -51,9 +59,9 @@ export async function request<T>(path: 'state' | 'info', body?: object): Promise
         }
 
         const response = await fetch(`${uri}/json/${path}`, init);
-        if (!response.ok) return fail(`HTTP ${response.status}`);
-
-        return (await response.json()) as T;
+        return response.ok
+            ? ((await response.json()) as T)
+            : fail(`HTTP ${String(response.status)}`);
     } catch (error) {
         return fail(controller.signal.aborted ? 'timeout' : 'error', error);
     } finally {

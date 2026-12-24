@@ -9,12 +9,9 @@ export interface SegmentKeys {
 export function segmentKeysFor(name: string): SegmentKeys | null {
     const main = name
         .toLowerCase()
-        .split(' ')[0]
+        .split(' ', 1)[0]
+        // eslint-disable-next-line unicorn/prefer-string-replace-all -- replaceAll is not in the ES2020 lib
         .replace(/[^a-z1-9]/g, '');
 
-    if (!main) {
-        return null;
-    }
-
-    return { main, pre: `${main}${PRE_SUFFIX}`, post: `${main}${POST_SUFFIX}` };
+    return main ? { main, pre: `${main}${PRE_SUFFIX}`, post: `${main}${POST_SUFFIX}` } : null;
 }

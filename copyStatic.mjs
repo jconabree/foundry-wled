@@ -1,4 +1,4 @@
-import fsPromise from 'fs/promises';
+import fsPromise from 'node:fs/promises';
 import { globby } from 'globby';
 
 const run = async () => {
@@ -17,4 +17,4 @@ const run = async () => {
     );
 };
 
-run();
+await run();

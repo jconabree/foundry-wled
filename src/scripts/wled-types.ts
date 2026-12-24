@@ -1,4 +1,6 @@
-/** A segment as reported by WLED's /json/state. */
+/**
+ * A segment as reported by WLED's /json/state.
+ */
 export interface WledSegment {
     id: number;
     start?: number;
@@ -14,7 +16,9 @@ export interface WledState {
 
 export type Rgb = [number, number, number];
 
-/** Desired state for one named segment. */
+/**
+ * Desired state for one named segment.
+ */
 export interface SegmentUpdate {
     name: string;
     start: number;

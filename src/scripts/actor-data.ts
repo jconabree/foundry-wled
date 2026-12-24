@@ -1,6 +1,8 @@
 import { MODULE_ID } from './constants.js';
 
-/** The slice of an Actor this module reads; keeps fvtt-types flag typing out of the logic. */
+/**
+ * The slice of an Actor this module reads; keeps fvtt-types flag typing out of the logic.
+ */
 interface ActorData {
     name: string;
     type: string;
