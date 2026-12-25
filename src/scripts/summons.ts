@@ -38,6 +38,5 @@ export function resolveSummoner(actor: Actor): Actor | null {
 
     const parentId = parentActorId(actor);
 
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-class-instance-assignment -- fvtt-types document type from game.actors
     return (parentId ? game.actors?.get(parentId) : null) ?? null;
 }

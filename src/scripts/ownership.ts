@@ -7,13 +7,11 @@ interface DisplayEntry {
 }
 
 export function isDisplayAccount(userId: string): boolean {
-    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- runtime fallback kept; fvtt-types claims non-null
     if (!game.modules?.get(MCD_ID)?.active) {
         return false;
     }
 
     try {
-        // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- runtime fallback kept; fvtt-types claims non-null
         const playerdata = game.settings?.get(MCD_ID as never, 'playerdata' as never) as unknown as
             Record<string, DisplayEntry> | undefined;
 
@@ -29,7 +27,6 @@ export function isPlayerOwned(actor: Actor, ignoredNames: readonly string[] = []
     const users = Array.from(game.users ?? []) as unknown as User[];
 
     return users.some((user) => {
-        // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- runtime fallback kept; fvtt-types claims non-null
         const name = user.name ?? '';
 
         return (

@@ -85,7 +85,6 @@ export async function openLedConfig(actor: Actor): Promise<void> {
     const data = await dialog.input({
         window: {
             title:
-                // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- runtime fallback kept; fvtt-types claims non-null
                 game.i18n?.format(`${MODULE_ID}.ledConfig.title`, { name: actor.name ?? '' }) ?? '',
         },
         content: buildContent(actor),

@@ -79,7 +79,6 @@ export function fakeUsers(map = {}) {
  * Actor.testUserPermission stand-in: OWNER when the user (or default) is level 3 in `this.ownership`.
  */
 export function ownerPermission(user, level) {
-    // eslint-disable-next-line unicorn/no-this-outside-of-class -- assigned to fake actors as a method
     const o = this.ownership ?? {};
     return level === 'OWNER' && (o[user.id] === 3 || (o[user.id] === undefined && o.default === 3));
 }
