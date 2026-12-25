@@ -97,7 +97,6 @@ export function describeActor(
         return { key: null, isGmArea: true, isCharacter, healthPercent, range: null };
     }
 
-    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- runtime fallback kept; fvtt-types claims non-null
     const key = segmentKeysFor(segmentActor.name ?? '');
 
     if (!key) {
